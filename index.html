@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dime Portfolio — พฤษภาคม 2569</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#010409;color:#E6EDF3;min-height:100vh}
+
+/* ─── MARKET CONTEXT RIBBON ─── */
+.market-ribbon{background:#0D1117;border-bottom:1px solid #21262D;padding:7px 32px;display:flex;gap:24px;align-items:center;flex-wrap:wrap;overflow-x:auto}
+.ribbon-item{display:flex;align-items:center;gap:6px;font-size:0.75rem;white-space:nowrap}
+.ribbon-label{color:#484F58;text-transform:uppercase;letter-spacing:.4px}
+.ribbon-val{color:#C9D1D9;font-weight:600}
+.ribbon-val.up{color:#3FB950}.ribbon-val.down{color:#F85149}.ribbon-val.warn{color:#F0883E}.ribbon-val.info{color:#58A6FF}
+.ribbon-sep{color:#30363D}
+
+/* ─── HEADER ─── */
+.header{background:linear-gradient(135deg,#0D1117 0%,#161B22 100%);border-bottom:1px solid #30363D;padding:18px 32px;display:flex;align-items:center;justify-content:space-between}
+.header-left h1{font-size:1.35rem;font-weight:700;color:#F0F6FC;display:flex;align-items:center;gap:10px}
+.header-left .subtitle{font-size:0.78rem;color:#8B949E;margin-top:3px}
+.header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{padding:4px 12px;border-radius:20px;font-size:0.72rem;font-weight:600}
+.badge-date{background:#21262D;color:#8B949E;border:1px solid #30363D}
+.badge-source{background:#388BFD1A;color:#58A6FF;border:1px solid #388BFD66}
+
+/* ─── STATS ROW ─── */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:20px 32px 0}
+.stat-card{background:#161B22;border:1px solid #30363D;border-radius:12px;padding:16px 18px}
+.stat-label{font-size:0.7rem;color:#8B949E;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.stat-value{font-size:1.5rem;font-weight:700;color:#F0F6FC;line-height:1}
+.stat-sub{font-size:0.75rem;margin-top:4px}
+.up{color:#3FB950}.down{color:#F85149}.neutral{color:#8B949E}.warn{color:#F0883E}
+
+/* ─── FILTER BAR ─── */
+.filter-bar{display:flex;gap:8px;padding:18px 32px 0;flex-wrap:wrap;align-items:center}
+.filter-label{font-size:0.78rem;color:#8B949E;margin-right:4px;flex-shrink:0}
+.filter-btn{padding:5px 14px;border-radius:20px;border:1px solid #30363D;background:#21262D;color:#8B949E;cursor:pointer;font-size:0.78rem;transition:all .18s;font-family:inherit}
+.filter-btn:hover{border-color:#58A6FF;color:#58A6FF}
+.filter-btn.active{background:#388BFD1A;border-color:#388BFD;color:#58A6FF}
+.filter-btn.f-sell.active{background:#F851491A;border-color:#F85149;color:#F85149}
+.filter-btn.f-add.active{background:#3FB9501A;border-color:#3FB950;color:#3FB950}
+.filter-btn.f-hold.active{background:#D299221A;border-color:#D29922;color:#D29922}
+.filter-btn.f-watch.active{background:#F0883E1A;border-color:#F0883E;color:#F0883E}
+.filter-btn.f-switch.active{background:#79C0FF1A;border-color:#79C0FF;color:#79C0FF}
+.filter-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.sort-select{background:#21262D;border:1px solid #30363D;color:#8B949E;padding:5px 10px;border-radius:8px;font-size:0.75rem;font-family:inherit;cursor:pointer}
+.sort-select:focus{outline:none;border-color:#58A6FF}
+.search-input{background:#21262D;border:1px solid #30363D;color:#E6EDF3;padding:5px 12px;border-radius:8px;font-size:0.75rem;font-family:inherit;width:140px}
+.search-input::placeholder{color:#484F58}
+.search-input:focus{outline:none;border-color:#58A6FF}
+
+/* ─── CHARTS ─── */
+.charts-row{display:grid;grid-template-columns:280px 1fr 280px;gap:12px;padding:18px 32px 0}
+.chart-card{background:#161B22;border:1px solid #30363D;border-radius:12px;padding:18px}
+.chart-title{font-size:0.75rem;color:#8B949E;margin-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.donut-wrap{width:180px;height:180px;margin:0 auto 10px}
+.sector-legend{display:flex;flex-direction:column;gap:5px}
+.legend-item{display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .15s}
+.legend-item:hover{background:#21262D}
+.legend-dot{width:8px;height:8px;border-radius:50%;margin-right:5px;flex-shrink:0}
+.legend-name{color:#C9D1D9;display:flex;align-items:center;gap:0}
+.legend-pct{color:#8B949E;font-weight:600}
+.chart-wrap{position:relative;height:250px}
+.chart-wrap-sm{position:relative;height:220px}
+
+/* ─── ACTION SUMMARY ─── */
+.action-summary{padding:18px 32px 0}
+.action-summary-title{font-size:0.75rem;color:#8B949E;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;font-weight:600}
+.action-pills{display:flex;gap:8px;flex-wrap:wrap}
+.action-pill{padding:7px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;display:flex;align-items:center;gap:7px;cursor:pointer;transition:transform .15s}
+.action-pill:hover{transform:translateY(-1px)}
+.pill-sell{background:#F851491A;border:1px solid #F85149;color:#F85149}
+.pill-add{background:#3FB9501A;border:1px solid #3FB950;color:#3FB950}
+.pill-switch{background:#79C0FF1A;border:1px solid #79C0FF;color:#79C0FF}
+.pill-watch{background:#F0883E1A;border:1px solid #F0883E;color:#F0883E}
+.pill-dca{background:#BC8CFF1A;border:1px solid #BC8CFF;color:#BC8CFF}
+
+/* ─── SECTOR HEATMAP ─── */
+.heatmap-section{padding:18px 32px 0}
+.section-title-bar{font-size:0.82rem;font-weight:700;color:#C9D1D9;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.heatmap-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.heatmap-card{background:#161B22;border:1px solid #30363D;border-radius:10px;padding:14px;transition:border-color .2s}
+.hm-sector{font-size:0.75rem;color:#8B949E;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+.hm-weight{font-size:1.15rem;font-weight:700;color:#F0F6FC;margin-bottom:6px}
+.hm-signal{font-size:0.7rem;font-weight:600;padding:2px 8px;border-radius:4px;display:inline-block;margin-bottom:6px}
+.hm-green{background:#3FB9501A;color:#3FB950;border:1px solid #3FB95066}
+.hm-red{background:#F851491A;color:#F85149;border:1px solid #F8514966}
+.hm-yellow{background:#D299221A;color:#D29922;border:1px solid #D2992266}
+.hm-desc{font-size:0.72rem;color:#8B949E;line-height:1.4}
+
+/* ─── STOCK GRID ─── */
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:18px 32px 10px}
+.sec-title{font-size:0.82rem;font-weight:700;color:#C9D1D9;text-transform:uppercase;letter-spacing:.5px}
+.stock-count{font-size:0.75rem;color:#8B949E}
+.stock-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 32px 18px}
+
+.stock-card{background:#161B22;border-radius:12px;padding:14px;cursor:pointer;transition:all .18s;border:1px solid #30363D;position:relative;overflow:hidden}
+.stock-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.stock-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+.card-sell::before{background:#F85149}.card-add::before{background:#3FB950}
+.card-hold::before{background:#D29922}.card-watch::before{background:#F0883E}
+.card-switch::before{background:#79C0FF}
+.card-sell{border-color:#F8514930}.card-add{border-color:#3FB95030}
+.card-hold{border-color:#D2992230}.card-watch{border-color:#F0883E30}
+.card-switch{border-color:#79C0FF30}
+
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.card-ticker{font-size:1.05rem;font-weight:800;color:#F0F6FC}
+.card-action-badge{font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px}
+.badge-sell{background:#F851491A;color:#F85149;border:1px solid #F8514966}
+.badge-add{background:#3FB9501A;color:#3FB950;border:1px solid #3FB95066}
+.badge-hold{background:#D299221A;color:#D29922;border:1px solid #D2992266}
+.badge-watch{background:#F0883E1A;color:#F0883E;border:1px solid #F0883E66}
+.badge-switch{background:#79C0FF1A;color:#79C0FF;border:1px solid #79C0FF66}
+
+.card-name{font-size:0.72rem;color:#8B949E;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-price-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.card-price{font-size:0.8rem;color:#C9D1D9}
+.card-return{font-size:1.05rem;font-weight:700}
+.card-meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:4px}
+.card-alloc{font-size:0.7rem;color:#8B949E}
+.card-div-badge{font-size:0.65rem;padding:2px 6px;border-radius:4px;background:#D299221A;color:#D29922;border:1px solid #D2992244;font-weight:600}
+.card-hint{font-size:0.67rem;color:#388BFD;margin-top:6px;opacity:.7}
+.week-bar{height:3px;background:#21262D;border-radius:2px;margin-top:7px;overflow:hidden;position:relative}
+.week-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,#388BFD,#58A6FF)}
+.week-labels{display:flex;justify-content:space-between;font-size:0.6rem;color:#484F58;margin-top:2px}
+
+/* ─── EVENTS STRIP ─── */
+.events-strip{padding:0 32px 18px}
+.events-title{font-size:0.82rem;font-weight:700;color:#C9D1D9;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.events-row{display:flex;gap:10px;flex-wrap:wrap}
+.event-card{background:#161B22;border:1px solid #30363D;border-radius:10px;padding:10px 14px;flex:1;min-width:160px}
+.event-date{font-size:0.7rem;color:#58A6FF;font-weight:600;margin-bottom:3px}
+.event-desc{font-size:0.78rem;color:#C9D1D9}
+.event-note{font-size:0.7rem;color:#8B949E;margin-top:2px}
+
+/* ─── DCA BOX ─── */
+.dca-box{margin:0 32px 14px;background:#161B22;border:1px solid #BC8CFF66;border-radius:12px;padding:18px}
+.dca-title{font-size:0.75rem;font-weight:700;color:#BC8CFF;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.dca-row{display:flex;gap:10px;margin-bottom:10px}
+.dca-card{flex:1;background:#21262D;border-radius:8px;padding:11px 13px}
+.dca-amount{font-size:0.7rem;color:#8B949E;margin-bottom:3px}
+.dca-rec{font-size:0.82rem;color:#C9D1D9;font-weight:600}
+.dca-why{font-size:0.72rem;color:#8B949E;margin-top:3px}
+.dca-stop{background:#F851491A;border:1px solid #F8514933;border-radius:8px;padding:9px 13px;font-size:0.78rem;color:#F85149}
+
+/* ─── WATCHLIST ─── */
+.watchlist-section{padding:0 32px 18px}
+.watchlist-title{font-size:0.82rem;font-weight:700;color:#C9D1D9;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.watchlist-table{width:100%;border-collapse:collapse}
+.watchlist-table th{font-size:0.68rem;color:#8B949E;text-align:left;padding:7px 10px;border-bottom:1px solid #21262D;text-transform:uppercase;letter-spacing:.4px}
+.watchlist-table td{padding:11px 10px;border-bottom:1px solid #21262D;font-size:0.8rem;vertical-align:middle}
+.watchlist-table tr:hover td{background:#161B22}
+.w-ticker{font-weight:700;color:#58A6FF}.w-name{color:#C9D1D9}.w-price{color:#E6EDF3}
+.w-zone{color:#3FB950;font-size:0.75rem}.w-div{color:#D29922}.w-why{color:#8B949E;font-size:0.75rem;max-width:220px}
+.urgency-badge{font-size:0.65rem;padding:2px 7px;border-radius:4px;font-weight:600}
+.urgency-now{background:#F851491A;color:#F85149;border:1px solid #F8514966}
+.urgency-soon{background:#F0883E1A;color:#F0883E;border:1px solid #F0883E66}
+.urgency-watch{background:#D299221A;color:#D29922;border:1px solid #D2992266}
+
+/* ─── RISK BOX ─── */
+.risk-box{margin:0 32px 32px;background:#161B22;border:1px solid #30363D;border-radius:12px;padding:18px}
+.risk-title{font-size:0.75rem;font-weight:700;color:#F0883E;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.risk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.risk-item{background:#21262D;border-radius:8px;padding:12px 14px}
+.risk-item-title{font-size:0.7rem;color:#8B949E;margin-bottom:4px;font-weight:600;text-transform:uppercase}
+.risk-item-body{font-size:0.78rem;color:#C9D1D9;line-height:1.5}
+.risk-highlight{color:#F85149;font-weight:600}
+
+/* ─── CONCENTRATION BAR ─── */
+.concentration-bar{margin:0 32px 14px}
+.conc-title{font-size:0.75rem;color:#8B949E;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;font-weight:600}
+.conc-track{height:28px;background:#21262D;border-radius:8px;overflow:hidden;display:flex}
+.conc-seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;color:rgba(255,255,255,.85);transition:opacity .2s;cursor:pointer;position:relative;overflow:hidden;min-width:1px}
+.conc-seg:hover{opacity:.85}
+.conc-labels{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.conc-label{font-size:0.68rem;display:flex;align-items:center;gap:4px;color:#8B949E}
+.conc-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* ─── MODAL ─── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:1000;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:#1C2128;border:1px solid #30363D;border-radius:16px;width:620px;max-width:95vw;max-height:92vh;overflow-y:auto}
+.modal-header{padding:22px 22px 14px;border-bottom:1px solid #21262D;display:flex;justify-content:space-between;align-items:flex-start}
+.modal-header-left{display:flex;align-items:center;gap:12px}
+.modal-ticker{font-size:1.55rem;font-weight:800;color:#F0F6FC}
+.modal-action-pill{font-size:0.72rem;font-weight:700;padding:4px 10px;border-radius:6px}
+.modal-meta{font-size:0.8rem;color:#8B949E;margin-top:2px}
+.modal-close{width:28px;height:28px;background:#21262D;border:1px solid #30363D;border-radius:6px;cursor:pointer;color:#8B949E;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:all .18s;flex-shrink:0}
+.modal-close:hover{background:#30363D;color:#F0F6FC}
+.modal-body{padding:18px 22px 22px}
+
+.modal-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+.modal-stat{background:#21262D;border-radius:8px;padding:10px;text-align:center}
+.modal-stat-label{font-size:0.65rem;color:#8B949E;margin-bottom:3px}
+.modal-stat-value{font-size:0.95rem;font-weight:700}
+
+.week52-section{margin-bottom:16px}
+.week52-label{font-size:0.7rem;color:#8B949E;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.week52-track{height:6px;background:#21262D;border-radius:3px;position:relative;margin-bottom:4px}
+.week52-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#F85149,#D29922,#3FB950)}
+.week52-marker{position:absolute;top:-3px;width:12px;height:12px;background:#F0F6FC;border-radius:50%;transform:translateX(-50%);border:2px solid #388BFD}
+.week52-nums{display:flex;justify-content:space-between;font-size:0.68rem;color:#8B949E}
+.week52-curr{position:absolute;top:-22px;font-size:0.65rem;color:#58A6FF;transform:translateX(-50%);white-space:nowrap}
+
+.analyst-section{margin-bottom:16px}
+.analyst-label{font-size:0.7rem;color:#8B949E;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.analyst-bar{height:10px;border-radius:5px;overflow:hidden;display:flex;margin-bottom:4px}
+.a-buy{background:#3FB950}.a-hold{background:#D29922}.a-sell{background:#F85149}
+.analyst-legend{display:flex;gap:12px;font-size:0.68rem;color:#8B949E}
+.analyst-legend span{display:flex;align-items:center;gap:4px}
+
+.modal-action-block{border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.modal-action-label{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.modal-action-text{font-size:0.87rem;line-height:1.6}
+.block-sell{background:#F851491A;border:1px solid #F8514966}
+.block-sell .modal-action-label{color:#F85149}
+.block-add{background:#3FB9501A;border:1px solid #3FB95066}
+.block-add .modal-action-label{color:#3FB950}
+.block-hold{background:#D299221A;border:1px solid #D2992266}
+.block-hold .modal-action-label{color:#D29922}
+.block-watch{background:#F0883E1A;border:1px solid #F0883E66}
+.block-watch .modal-action-label{color:#F0883E}
+.block-switch{background:#79C0FF1A;border:1px solid #79C0FF66}
+.block-switch .modal-action-label{color:#79C0FF}
+
+.modal-section{margin-bottom:14px}
+.modal-section-title{font-size:0.7rem;color:#8B949E;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;font-weight:600}
+.modal-section-body{font-size:0.83rem;color:#C9D1D9;line-height:1.6}
+.news-tag{display:inline-block;background:#388BFD1A;border:1px solid #388BFD66;color:#58A6FF;font-size:0.68rem;padding:2px 7px;border-radius:4px;margin-right:5px}
+.risk-tag{background:#F851491A;border:1px solid #F8514966;color:#F85149;font-size:0.68rem;padding:2px 7px;border-radius:4px}
+.swap-tag{background:#79C0FF1A;border:1px solid #79C0FF66;color:#79C0FF;font-size:0.68rem;padding:2px 7px;border-radius:4px;margin-right:5px}
+.pt-bar{display:flex;align-items:center;gap:8px;margin-top:6px}
+.pt-track{flex:1;height:6px;background:#21262D;border-radius:3px;overflow:hidden}
+.pt-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#3FB950,#58A6FF)}
+.opp-cost{background:#388BFD0D;border:1px solid #388BFD33;border-radius:8px;padding:10px 12px;font-size:0.8rem;color:#8B949E;margin-bottom:14px}
+.opp-cost strong{color:#58A6FF}
+
+.hidden{display:none}
+@media(max-width:1100px){.charts-row{grid-template-columns:260px 1fr}.charts-row .chart-card:last-child{display:none}.heatmap-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.stock-grid{grid-template-columns:repeat(2,1fr)}.stats-row{grid-template-columns:repeat(3,1fr)}.charts-row{grid-template-columns:1fr}.modal-stats{grid-template-columns:repeat(3,1fr)}.heatmap-grid{grid-template-columns:repeat(2,1fr)}.risk-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- MARKET CONTEXT RIBBON -->
+<div class="market-ribbon">
+  <div class="ribbon-item"><span class="ribbon-label">S&P 500</span><span class="ribbon-val up">5,842 ▲0.4%</span></div>
+  <div class="ribbon-sep">|</div>
+  <div class="ribbon-item"><span class="ribbon-label">Nasdaq</span><span class="ribbon-val up">18,950 ▲0.6%</span></div>
+  <div class="ribbon-sep">|</div>
+  <div class="ribbon-item"><span class="ribbon-label">VIX</span><span class="ribbon-val warn">17.3 (ปกติ)</span></div>
+  <div class="ribbon-sep">|</div>
+  <div class="ribbon-item"><span class="ribbon-label">FED Rate</span><span class="ribbon-val info">4.25–4.50% (คง)</span></div>
+  <div class="ribbon-sep">|</div>
+  <div class="ribbon-item"><span class="ribbon-label">FOMC ถัดไป</span><span class="ribbon-val neutral">มิ.ย. 2569</span></div>
+  <div class="ribbon-sep">|</div>
+  <div class="ribbon-item"><span class="ribbon-label">USD/THB</span><span class="ribbon-val warn">32.67 ฿ (อ่อนกว่า 33 — ยังไม่คุ้มแลก)</span></div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>📊 Dime Portfolio Dashboard</h1>
+    <div class="subtitle">KKP Dime — บัญชีหลักทรัพย์ต่างประเทศ • วิเคราะห์ ณ 24 พฤษภาคม 2569</div>
+  </div>
+  <div class="header-right">
+    <span class="badge badge-date">📋 ข้อมูลพอร์ต: 30 เม.ย. 2569</span>
+    <span class="badge badge-source">🔍 ราคาปัจจุบัน: 24 พ.ค. 2569</span>
+  </div>
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-label">มูลค่าพอร์ตรวม</div>
+    <div class="stat-value">$1,673.44</div>
+    <div class="stat-sub neutral">≈ 54,651 บาท (32.67฿)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">กำไร/ขาดทุนรวม</div>
+    <div class="stat-value up">+$105.85</div>
+    <div class="stat-sub up">+6.75% ตั้งแต่เริ่มลงทุน</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">ปันผลสะสม</div>
+    <div class="stat-value">$148.78</div>
+    <div class="stat-sub neutral">หลังภาษี 15% → เหลือจริง $126.46</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Div รายปี (ประมาณการ)</div>
+    <div class="stat-value" style="color:#D29922">~$58</div>
+    <div class="stat-sub neutral">~3.5% yield เฉลี่ยพอร์ต</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">หุ้นทั้งหมด</div>
+    <div class="stat-value">19 ตัว</div>
+    <div class="stat-sub"><span style="color:#F85149">1 ขายออก</span> · <span style="color:#79C0FF">1 สลับ</span> · <span style="color:#3FB950">1 ซื้อเพิ่ม</span></div>
+  </div>
+</div>
+
+<!-- CONCENTRATION BAR -->
+<div class="concentration-bar" style="padding-top:18px">
+  <div class="conc-title">⚖️ น้ำหนักพอร์ตแต่ละหุ้น (คลิกเพื่อดูรายละเอียด)</div>
+  <div class="conc-track" id="concTrack"></div>
+  <div class="conc-labels" id="concLabels"></div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <span class="filter-label">กรอง:</span>
+  <button class="filter-btn active" onclick="filterCards('all',this)">ทั้งหมด (19)</button>
+  <button class="filter-btn f-sell" onclick="filterCards('sell',this)">🔴 ขายออก (1)</button>
+  <button class="filter-btn f-add" onclick="filterCards('add',this)">🟢 ซื้อเพิ่ม (1)</button>
+  <button class="filter-btn f-hold" onclick="filterCards('hold',this)">🟡 ถือต่อ (15)</button>
+  <button class="filter-btn f-watch" onclick="filterCards('watch',this)">⚠️ เฝ้าระวัง (1)</button>
+  <button class="filter-btn f-switch" onclick="filterCards('switch',this)">↔️ สลับตัว (1)</button>
+  <div class="filter-right">
+    <input class="search-input" type="text" placeholder="🔍 ค้นหา Ticker..." oninput="handleSearch(this.value)">
+    <select class="sort-select" onchange="handleSort(this.value)">
+      <option value="alloc">เรียงตาม: น้ำหนัก</option>
+      <option value="returnPct">เรียงตาม: กำไร%</option>
+      <option value="ticker">เรียงตาม: Ticker A-Z</option>
+      <option value="mktVal">เรียงตาม: มูลค่า</option>
+      <option value="dividendYield">เรียงตาม: Div Yield</option>
+    </select>
+  </div>
+</div>
+
+<!-- CHARTS -->
+<div class="charts-row">
+  <div class="chart-card">
+    <div class="chart-title">สัดส่วนตามกลุ่มอุตสาหกรรม</div>
+    <div class="donut-wrap"><canvas id="sectorChart"></canvas></div>
+    <div class="sector-legend" id="sectorLegend"></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">กำไร/ขาดทุนแต่ละหุ้น (%)</div>
+    <div class="chart-wrap"><canvas id="returnChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">ปันผลรายปีประมาณการ ($)</div>
+    <div class="chart-wrap-sm"><canvas id="divChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ACTION SUMMARY -->
+<div class="action-summary">
+  <div class="action-summary-title">⚡ Priority Actions — ควรทำก่อน</div>
+  <div class="action-pills">
+    <div class="action-pill pill-sell" onclick="filterCards('sell',null)">🔴 ขายออก PSEC — ขาดทุน 57% ไม่มีทางฟื้น เงิน $21 ทำงานได้ดีกว่า</div>
+    <div class="action-pill pill-switch" onclick="filterCards('switch',null)">↔️ สลับ NKE → JNJ — กำไรลด 35% ไม่มี catalyst รับปันผลดีกว่า</div>
+    <div class="action-pill pill-add" onclick="filterCards('add',null)">🟢 ซื้อเพิ่ม CVS — ผลประกอบการ beat, upside 21% เป้า $97.50</div>
+    <div class="action-pill pill-watch" onclick="filterCards('watch',null)">⚠️ จับตา PFE — ถ้า Q2 แย่กว่าคาดอีกครั้ง ให้ขายออกทันที</div>
+    <div class="action-pill pill-dca">💵 DCA $50 เดือนนี้ → CVS ที่ $78–83</div>
+  </div>
+</div>
+
+<!-- SECTOR HEATMAP -->
+<div class="heatmap-section">
+  <div class="section-title-bar">🗺️ Sector Rotation — กลุ่มไหนน่าถือ / ควรลดน้ำหนักตอนนี้</div>
+  <div class="heatmap-grid">
+    <div class="heatmap-card" style="border-color:#F8514944">
+      <div class="hm-sector">สุขภาพ</div>
+      <div class="hm-weight">37.0%</div>
+      <div class="hm-signal hm-red">⚠️ กระจุกตัว</div>
+      <div class="hm-desc">เกินครึ่งของพอร์ตอยู่ในกลุ่มเดียว นโยบาย Medicare/IRA กดราคาทุกตัวพร้อมกัน ควรลดลงเหลือ 25–28%</div>
+    </div>
+    <div class="heatmap-card" style="border-color:#3FB95044">
+      <div class="hm-sector">สินค้าจำเป็น</div>
+      <div class="hm-weight">21.4%</div>
+      <div class="hm-signal hm-green">🟢 ปลอดภัย</div>
+      <div class="hm-desc">Defensive sector ชอบช่วง FED ยังไม่ลดดอกเบี้ย ผู้บริโภคประหยัดค่าใช้จ่ายยิ่งช่วย COST + SYY</div>
+    </div>
+    <div class="heatmap-card" style="border-color:#D2992244">
+      <div class="hm-sector">การเงิน</div>
+      <div class="hm-weight">10.0%</div>
+      <div class="hm-signal hm-yellow">🟡 รอดู</div>
+      <div class="hm-desc">FED คงดอกเบี้ย = ดีสำหรับ Fintech (V) แต่ BDC/REIT ยังกดดัน รอ signal ลดดอกเบี้ยก่อน</div>
+    </div>
+    <div class="heatmap-card" style="border-color:#F8514944">
+      <div class="hm-sector">สินค้าฟุ่มเฟือย</div>
+      <div class="hm-weight">11.3%</div>
+      <div class="hm-signal hm-red">🔴 กดดัน</div>
+      <div class="hm-desc">NKE กดดันจาก China + ผู้บริโภคระมัดระวัง SBUX อยู่ระหว่าง turnaround ยังไม่เห็นผล</div>
+    </div>
+    <div class="heatmap-card" style="border-color:#D2992244">
+      <div class="hm-sector">อื่นๆ (Mixed)</div>
+      <div class="hm-weight">20.3%</div>
+      <div class="hm-signal hm-yellow">🟡 Mixed</div>
+      <div class="hm-desc">CSCO (Tech) ↑ดีหลัง earnings, CTRA (Energy) ↑ภูมิรัฐศาสตร์, AGNC/O (REIT) ↓ดอกเบี้ยสูง</div>
+    </div>
+  </div>
+</div>
+
+<!-- STOCK GRID -->
+<div class="section-header">
+  <span class="sec-title">หุ้นทั้งหมดในพอร์ต</span>
+  <span class="stock-count" id="stockCountLabel">แสดง 19 ตัว</span>
+</div>
+<div class="stock-grid" id="stockGrid"></div>
+
+<!-- EVENTS STRIP -->
+<div class="events-strip">
+  <div class="events-title">📅 Events ที่ต้องติดตาม</div>
+  <div class="events-row">
+    <div class="event-card" style="border-color:#79C0FF44">
+      <div class="event-date">มิ.ย. 2569</div>
+      <div class="event-desc">NKE Q4 FY26 Earnings</div>
+      <div class="event-note">⚠️ ถ้า miss อีกครั้ง ยิ่งเหตุผล Swap → JNJ</div>
+    </div>
+    <div class="event-card" style="border-color:#388BFD44">
+      <div class="event-date">มิ.ย. 2569</div>
+      <div class="event-desc">FOMC Meeting — FED Rate Decision</div>
+      <div class="event-note">คาด: คงดอกเบี้ย / กระทบ REIT+BDC ทุกตัว</div>
+    </div>
+    <div class="event-card" style="border-color:#3FB95044">
+      <div class="event-date">ก.ค. 2569</div>
+      <div class="event-desc">UNH, V, MRK, ABBV, PFE Q2 Earnings</div>
+      <div class="event-note">PFE: ถ้า miss → ขายออก | UNH: ดู Medicare outlook</div>
+    </div>
+    <div class="event-card" style="border-color:#D2992244">
+      <div class="event-date">ก.ค.–ส.ค. 2569</div>
+      <div class="event-desc">SBUX, COST, CSCO, CVS Q2 Earnings</div>
+      <div class="event-note">CVS: รอดูว่า raised guidance ยืนหรือปรับลง</div>
+    </div>
+    <div class="event-card" style="border-color:#F0883E44">
+      <div class="event-date">ตลอดปี 2569</div>
+      <div class="event-desc">Ex-Dividend Dates</div>
+      <div class="event-note">AGNC (รายเดือน), O (รายเดือน), CVS, ABBV, UNH ทุกไตรมาส</div>
+    </div>
+  </div>
+</div>
+
+<!-- DCA BOX -->
+<div class="dca-box">
+  <div class="dca-title">💵 แนะนำการลงทุนเพิ่ม (DCA)</div>
+  <div class="dca-row">
+    <div class="dca-card">
+      <div class="dca-amount">ถ้ามีเงิน ~$50 เดือนนี้</div>
+      <div class="dca-rec">🟢 ซื้อ CVS ที่ $78–83</div>
+      <div class="dca-why">Q1 beat + raised guidance ราคาเป้า $97.50 upside 21% นักวิเคราะห์ 85% ให้ Buy</div>
+    </div>
+    <div class="dca-card">
+      <div class="dca-amount">ถ้ามีก้อน $150–300</div>
+      <div class="dca-rec">$100 CVS + $100 JNJ* + $50 V</div>
+      <div class="dca-why">*JNJ ใช้เงินที่ได้จากขาย NKE / CVS (undervalue) / V (moat ชัด ถือยาวได้)</div>
+    </div>
+    <div class="dca-card">
+      <div class="dca-amount">ถ้า VIX > 25 (ตลาดกลัว)</div>
+      <div class="dca-rec">เพิ่ม COST + UNH สัดส่วน 50/50</div>
+      <div class="dca-why">ทั้งสองตัว defensive ที่สุดในพอร์ต ยิ่งตลาดแกว่งยิ่งเหมาะ DCA</div>
+    </div>
+  </div>
+  <div class="dca-stop">🚫 หยุด DCA ชั่วคราว: PSEC (รอขาย), NKE (รอ Swap), PFE (รอดู Q2), AGNC (ดอกเบี้ยสูง margin ถูกบีบ)</div>
+</div>
+
+<!-- WATCHLIST -->
+<div class="watchlist-section">
+  <div class="watchlist-title">🌱 หุ้นน่าจับตาที่ยังไม่มีในพอร์ต</div>
+  <table class="watchlist-table">
+    <thead>
+      <tr><th>Ticker</th><th>บริษัท</th><th>ราคาปัจจุบัน</th><th>ช่วงน่าซื้อ</th><th>Div Yield</th><th>P/E</th><th>ความเร่งด่วน</th><th>ทำไมน่าสนใจ</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="w-ticker">JNJ</td><td class="w-name">Johnson & Johnson</td><td class="w-price">~$155</td><td class="w-zone">$148–155</td><td class="w-div">3.2%</td><td>16.8</td><td><span class="urgency-badge urgency-now">ทำได้เลย</span></td><td class="w-why">รับเงินจาก NKE Swap ทันที Dividend Aristocrat 60+ ปี healthcare moat ชัด</td></tr>
+      <tr><td class="w-ticker">MSFT</td><td class="w-name">Microsoft</td><td class="w-price">~$430</td><td class="w-zone">$400–420</td><td class="w-div">0.8%</td><td>32.1</td><td><span class="urgency-badge urgency-soon">รอราคา</span></td><td class="w-why">AI infrastructure moat (Azure+Copilot) ที่แข็งแกร่งที่สุด กำไรสม่ำเสมอ</td></tr>
+      <tr><td class="w-ticker">KMB</td><td class="w-name">Kimberly-Clark</td><td class="w-price">~$130</td><td class="w-zone">$125–132</td><td class="w-div">3.8%</td><td>19.4</td><td><span class="urgency-badge urgency-soon">น่าสนใจ</span></td><td class="w-why">Morningstar ให้ต่ำกว่ามูลค่าที่เหมาะสม 26% Dividend Aristocrat defensive มาก</td></tr>
+      <tr><td class="w-ticker">MA</td><td class="w-name">Mastercard</td><td class="w-price">~$520</td><td class="w-zone">$490–510</td><td class="w-div">0.6%</td><td>34.2</td><td><span class="urgency-badge urgency-watch">รอดูก่อน</span></td><td class="w-why">Complement กับ V ที่มีอยู่ ขยายตลาดนอก US เร็วกว่า VISA</td></tr>
+      <tr><td class="w-ticker">HD</td><td class="w-name">Home Depot</td><td class="w-price">~$358</td><td class="w-zone">$340–355</td><td class="w-div">2.4%</td><td>23.8</td><td><span class="urgency-badge urgency-watch">รอดูก่อน</span></td><td class="w-why">ได้ประโยชน์เมื่อ FED ลดดอกเบี้ย housing market ฟื้น ถ้า FED ส่งสัญญาณลดในมิ.ย. น่าซื้อ</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- RISK BOX -->
+<div class="risk-box">
+  <div class="risk-title">⚠️ ความเสี่ยงที่มักมองข้าม</div>
+  <div class="risk-grid">
+    <div class="risk-item">
+      <div class="risk-item-title">⚖️ การกระจุกตัวกลุ่มสุขภาพ</div>
+      <div class="risk-item-body"><span class="risk-highlight">37%</span> ของพอร์ตอยู่ในกลุ่มสุขภาพ — UNH + CVS + ABBV + MRK + PFE ทั้งหมด exposed ต่อนโยบาย Medicare/IRA เดียวกัน ถ้า Washington เปลี่ยน policy ทั้งกลุ่มลงพร้อมกัน ควรลดลงเหลือ 25–28%</div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-item-title">💸 ภาษีปันผล 15%</div>
+      <div class="risk-item-body">ถูกหักอัตโนมัติตามสนธิสัญญาไทย-สหรัฐฯ จากปันผลสะสม $148.78 หายไป <span class="risk-highlight">$22.32</span> yield จริงในพอร์ตนี้ต่ำกว่าตัวเลขที่เห็น 15% เสมอ ไม่ต้องยื่นแบบเพิ่ม</div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-item-title">💱 อัตราแลกเปลี่ยน</div>
+      <div class="risk-item-body">USD/THB ปัจจุบัน 32.67 บาท — ค่าเฉลี่ย 3 ปีอยู่ที่ ~33.5 บาท ตอนนี้ USD อ่อนกว่าปกติ <span class="risk-highlight">รอให้แข็งถึง 33+ บาทก่อน</span>จึงจะคุ้มกว่าที่จะโอนเพิ่ม</div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-item-title">🔗 Correlation Risk (ล้มพร้อมกัน)</div>
+      <div class="risk-item-body">UNH+CVS+ABBV+MRK ล้วนตอบสนองต่อนโยบายเดียวกัน ▪ AGNC+O ตอบสนองต่อดอกเบี้ยเดียวกัน ▪ 4 ตัวสุขภาพ = 32% พอร์ตที่อาจลงพร้อมกัน ทันที</div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-item-title">💡 ต้นทุนเสียโอกาส</div>
+      <div class="risk-item-body">PSEC ($21) ขาดทุน 57% และ yield 22% แต่ capital loss จริงมากกว่ามาก เงิน $21 ที่ย้ายไป CVS ได้ div 4.5% + upside 21% = ต่างกันคนละ story อย่างสิ้นเชิง</div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-item-title">📉 FED Risk ปี 2569</div>
+      <div class="risk-item-body">FED ยังคงดอกเบี้ย 4.25–4.50% กดดัน REIT (O, AGNC) ต่อเนื่อง ถ้าเงินเฟ้อกลับมาและ FED ขึ้นดอกเบี้ย REIT ทั้ง 2 ตัวนี้จะลงหนัก ไม่ควรเพิ่มน้ำหนักสองตัวนี้</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-ticker" id="modalTicker"></div>
+        <div id="modalActionPill" class="modal-action-pill"></div>
+      </div>
+      <div style="text-align:right">
+        <div class="modal-meta" id="modalMeta"></div>
+        <button class="modal-close" onclick="closeModalBtn()" style="margin-top:8px">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-stats" id="modalStats"></div>
+      <div class="week52-section" id="week52Section">
+        <div class="week52-label">📏 ช่วงราคา 52 สัปดาห์</div>
+        <div id="week52Bar"></div>
+      </div>
+      <div class="analyst-section" id="analystSection">
+        <div class="analyst-label">🎯 มุมมองนักวิเคราะห์</div>
+        <div id="analystBar"></div>
+      </div>
+      <div id="modalActionBlock"></div>
+      <div id="modalOppCost"></div>
+      <div class="modal-section" id="modalNewsSection">
+        <div class="modal-section-title">📰 ข่าวสำคัญ</div>
+        <div class="modal-section-body" id="modalNews"></div>
+      </div>
+      <div class="modal-section" id="modalPTSection">
+        <div class="modal-section-title">🎯 ราคาเป้าหมายนักวิเคราะห์</div>
+        <div id="modalPT"></div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">⚠️ ความเสี่ยงที่ต้องติดตาม</div>
+        <div class="modal-section-body" id="modalRisk"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const stocks = [
+  { ticker:"ABBV", name:"AbbVie Inc.", sector:"สุขภาพ", alloc:4.23, avgCost:149.13, price:211.32, returnPct:41.70, returnAmt:20.82, mktVal:70.74, action:"hold",
+    dividendYield:3.5, peRatio:17.2, week52Low:163, week52High:225, buyPct:70, earnDate:"ก.ค. 2569", swapTo:null,
+    reasoning:"Skyrizi และ Rinvoq ทำรายได้ชดเชยการสูญเสีย Humira ได้ดี เหตุผลที่ลงทุนตั้งแต่แรกยังเป็นจริง กำไรต่อหุ้นเติบโต 12% YoY",
+    news:"", priceTarget:220, risk:"การแข่งขัน biosimilar กับ Humira ในระยะยาว + นโยบาย IRA drug pricing" },
+  { ticker:"AGNC", name:"AGNC Investment Corp.", sector:"อื่นๆ", alloc:3.31, avgCost:9.94, price:11.02, returnPct:10.87, returnAmt:5.42, mktVal:55.34, action:"hold",
+    dividendYield:15.8, peRatio:null, week52Low:9.1, week52High:13.8, buyPct:35, earnDate:"ก.ค. 2569", swapTo:null,
+    reasoning:"Mortgage REIT yield สูงมาก 15.8% แต่ราคาถูกกดดันจากดอกเบี้ยสูง ถือได้เพื่อรับ income แต่ไม่เพิ่มน้ำหนัก รอ FED ส่งสัญญาณลดดอกเบี้ยก่อน",
+    news:"", priceTarget:null, risk:"FED คงดอกเบี้ยสูง = margin ถูกบีบ อาจต้องลดปันผล" },
+  { ticker:"BLK", name:"BlackRock Inc.", sector:"การเงิน", alloc:4.47, avgCost:710.48, price:1065.60, returnPct:49.98, returnAmt:24.95, mktVal:74.87, action:"hold",
+    dividendYield:2.0, peRatio:22.1, week52Low:845, week52High:1080, buyPct:80, earnDate:"ก.ค. 2569", swapTo:null,
+    reasoning:"บริษัทจัดการสินทรัพย์ใหญ่สุดในโลก รายได้เพิ่มจาก AI-driven ETF inflow + alternative investment ถือยาวได้",
+    news:"", priceTarget:1100, risk:"ตลาดหุ้นร่วงแรงกระทบ AUM และรายได้ค่าธรรมเนียม" },
+  { ticker:"COST", name:"Costco Wholesale", sector:"สินค้าจำเป็น", alloc:9.78, avgCost:928.03, price:1014.53, returnPct:9.32, returnAmt:13.96, mktVal:163.72, action:"hold",
+    dividendYield:0.6, peRatio:52.3, week52Low:835, week52High:1050, buyPct:78, earnDate:"ก.ย. 2569", swapTo:null,
+    reasoning:"ระบบสมาชิก Membership ป้องกันเศรษฐกิจถดถอย คนยิ่งประหยัดยิ่งใช้ Costco ถือยาวได้แม้ P/E สูง",
+    news:"", priceTarget:1100, risk:"P/E 52x ตึงตัวมาก ถ้าตลาดแกว่งหนักอาจ dip 15–20% ได้" },
+  { ticker:"CSCO", name:"Cisco Systems", sector:"อื่นๆ", alloc:5.20, avgCost:52.47, price:91.50, returnPct:74.39, returnAmt:37.13, mktVal:87.05, action:"hold",
+    dividendYield:2.6, peRatio:24.8, week52Low:47, week52High:124, buyPct:74, earnDate:"ส.ค. 2569", swapTo:null,
+    reasoning:"⚡ ราคาจริง ณ พ.ค. 2569 อยู่ที่ ~$120 พุ่งจาก $91 หลังรายได้สูงสุดประวัติการณ์ $15.84B Q3 FY26 +12% ขับเคลื่อนจาก AI infrastructure demand",
+    news:"13 พ.ค. 2569 — รายได้ Q3 FY26 $15.84B สูงสุดในประวัติ +12% YoY ราคาพุ่งจาก $91 → $120+ ในเดือนเดียว", priceTarget:124, risk:"ราคาขึ้นเร็วมาก อาจ overbought ระยะสั้น ถ้า dip ถึง $110–115 น่าซื้อเพิ่ม" },
+  { ticker:"CTRA", name:"Coterra Energy", sector:"อื่นๆ", alloc:3.94, avgCost:27.18, price:35.91, returnPct:32.12, returnAmt:16.03, mktVal:65.95, action:"hold",
+    dividendYield:3.2, peRatio:11.8, week52Low:25.5, week52High:40.2, buyPct:70, earnDate:"ส.ค. 2569", swapTo:null,
+    reasoning:"พลังงาน Nat Gas + Oil ได้ประโยชน์จากความตึงเครียดตะวันออกกลาง P/E ต่ำ 11.8x เหตุผลที่ลงทุนยังดี",
+    news:"ความขัดแย้ง Iran หนุนราคาพลังงาน", priceTarget:40, risk:"ราคาพลังงานผันผวนตาม geopolitics ถ้าความตึงเครียดลดลงราคาลง" },
+  { ticker:"CVS", name:"CVS Health Corp.", sector:"สุขภาพ", alloc:8.08, avgCost:68.16, price:83.29, returnPct:22.20, returnAmt:24.56, mktVal:135.23, action:"add",
+    dividendYield:4.5, peRatio:12.1, week52Low:59, week52High:89, buyPct:85, earnDate:"ส.ค. 2569", swapTo:null,
+    reasoning:"ผลประกอบการ Q1 2569 ดีกว่าคาด รายได้ $100.4B EPS $7.4 Raised guidance ทั้งปีเป็น $405B นักวิเคราะห์ 85% ให้ Buy ราคาเป้า $97.50 = upside 21%",
+    news:"พ.ค. 2569 — Q1 beat ทุกด้าน หุ้นพุ่ง 7% หลัง earnings, raised full-year guidance", priceTarget:97.5, risk:"นโยบาย Medicare/Medicaid กระทบรายได้ Aetna ถ้าเปลี่ยน policy" },
+  { ticker:"DE", name:"Deere & Company", sector:"อื่นๆ", alloc:4.12, avgCost:427.22, price:589.87, returnPct:38.07, returnAmt:19.01, mktVal:68.93, action:"hold",
+    dividendYield:1.4, peRatio:18.2, week52Low:378, week52High:598, buyPct:65, earnDate:"ส.ค. 2569", swapTo:null,
+    reasoning:"ผู้นำเครื่องจักรการเกษตร เผชิญ farm spending slowdown แต่เหตุผลระยะยาว (precision agriculture + AI tractor) ยังแข็งแกร่ง",
+    news:"", priceTarget:620, risk:"ชาวนาสหรัฐฯ ลดการลงทุนเครื่องจักรเพราะราคาสินค้าเกษตรลดลง" },
+  { ticker:"MRK", name:"Merck & Co.", sector:"สุขภาพ", alloc:6.38, avgCost:108.42, price:109.18, returnPct:0.70, returnAmt:0.74, mktVal:106.78, action:"hold",
+    dividendYield:3.5, peRatio:14.1, week52Low:87, week52High:135, buyPct:60, earnDate:"ก.ค. 2569", swapTo:null,
+    reasoning:"Keytruda ยังแข็งแต่ patent cliff กำลังเข้ามาอีก 3–4 ปี + IRA drug pricing กดดัน ถือได้รับปันผล 3.5% แต่ไม่เพิ่ม",
+    news:"", priceTarget:115, risk:"Patent cliff ของ Keytruda + IRA drug pricing กดดันรายได้ระยะยาว" },
+  { ticker:"NKE", name:"Nike Inc.", sector:"สินค้าฟุ่มเฟือย", alloc:6.44, avgCost:80.15, price:44.36, returnPct:-44.65, returnAmt:-86.93, mktVal:107.75, action:"switch",
+    dividendYield:2.8, peRatio:22.4, week52Low:38, week52High:95, buyPct:40, earnDate:"มิ.ย. 2569", swapTo:"JNJ",
+    reasoning:"กำไร Q3 2569 ลด 35% YoY China ยังซบเซา ผู้บริโภคสหรัฐฯ หันไปแบรนด์ On Running + New Balance แล้ว ไม่มีเหตุผลที่น่าเชื่อว่าจะฟื้นใน 12 เดือน → ย้ายไป JNJ ที่ Dividend Aristocrat 60+ ปี",
+    news:"Q3 2569 — กำไรต่อหุ้น $0.35 vs $0.54 ปีก่อน กำไรสุทธิลด 35% China ยังไม่ฟื้น", priceTarget:62, risk:"China recovery ช้ากว่าคาด + competition จาก On Running, Hoka, New Balance" },
+  { ticker:"O", name:"Realty Income Corp.", sector:"อื่นๆ", alloc:3.19, avgCost:60.09, price:64.24, returnPct:6.91, returnAmt:3.45, mktVal:53.37, action:"hold",
+    dividendYield:5.7, peRatio:42.1, week52Low:51, week52High:68, buyPct:55, earnDate:"ส.ค. 2569", swapTo:null,
+    reasoning:"REIT ที่จ่ายปันผลรายเดือนสม่ำเสมอ 5.7% ถือได้เพื่อ income แต่รอ FED ส่งสัญญาณลดดอกเบี้ยก่อนจึงจะ re-rate",
+    news:"", priceTarget:68, risk:"FED ยังคงดอกเบี้ยสูง = REIT ทุกตัวถูกกดดัน" },
+  { ticker:"PEP", name:"PepsiCo Inc.", sector:"สินค้าจำเป็น", alloc:5.77, avgCost:163.87, price:158.49, returnPct:-3.28, returnAmt:-3.28, mktVal:96.56, action:"hold",
+    dividendYield:3.5, peRatio:22.3, week52Low:138, week52High:182, buyPct:72, earnDate:"ก.ค. 2569", swapTo:null,
+    reasoning:"Morningstar ให้ต่ำกว่ามูลค่าที่เหมาะสม 9% เพิ่งขึ้นปันผล 4% Dividend Aristocrat ถือต่อ ถ้าราคาลงมา $150 น่าซื้อเพิ่ม",
+    news:"ประกาศขึ้นปันผล 4% + ลงทุน AI และ brand innovation", priceTarget:175, risk:"ยอดขายซบเซา ผู้บริโภคสหรัฐฯ ระมัดระวังการใช้จ่ายมากขึ้น" },
+  { ticker:"PFE", name:"Pfizer Inc.", sector:"สุขภาพ", alloc:5.01, avgCost:31.82, price:26.70, returnPct:-16.10, returnAmt:-16.07, mktVal:83.77, action:"watch",
+    dividendYield:6.8, peRatio:null, week52Low:21, week52High:32, buyPct:38, earnDate:"ก.ค. 2569", swapTo:null,
+    reasoning:"รายได้หลังยุค COVID ยังหดตัว ยาใหม่ในท่อวิจัยยังไม่มีตัวใดชัดพอจะชดเชย เหตุผลที่ลงทุนอ่อนแอลงเรื่อยๆ ถ้า Q2 2569 แย่กว่าคาดอีกครั้ง → ขายออกทันที",
+    news:"", priceTarget:30, risk:"รายได้ลดต่อเนื่อง ไม่มี catalyst ระยะสั้น ถ้า miss Q2 → ขายออก" },
+  { ticker:"PSEC", name:"Prospect Capital Corp.", sector:"การเงิน", alloc:1.26, avgCost:6.40, price:2.71, returnPct:-57.66, returnAmt:-28.78, mktVal:21.14, action:"sell",
+    dividendYield:22.0, peRatio:null, week52Low:2.1, week52High:5.8, buyPct:10, earnDate:"ส.ค. 2569", swapTo:null,
+    reasoning:"หุ้นตายซาก ขาดทุน 57% นักวิเคราะห์เพียง 10% ให้ Buy ยังถือว่า overvalued แม้ราคาลดมากแล้ว yield 22% ดูสูงแต่ capital loss เกินกว่า yield ทุกปี เงิน $21 นี้ทำงานได้ดีกว่านี้ถ้าย้ายไป CVS ทันที",
+    news:"นักวิเคราะห์ส่วนใหญ่ให้ Sell/Underperform แม้ราคาลดมามากแล้ว", priceTarget:null, risk:"คุณภาพสินทรัพย์เสื่อมต่อเนื่อง ไม่มีปัจจัยฟื้น" },
+  { ticker:"SBUX", name:"Starbucks Corp.", sector:"สินค้าฟุ่มเฟือย", alloc:4.84, avgCost:98.94, price:105.33, returnPct:6.45, returnAmt:4.91, mktVal:81.02, action:"hold",
+    dividendYield:2.8, peRatio:28.2, week52Low:79, week52High:116, buyPct:58, earnDate:"ก.ค. 2569", swapTo:null,
+    reasoning:"CEO ใหม่ Brian Niccol กำลัง turnaround แต่ยังไม่เห็นผลชัดเจน รอดูผล Q2–Q3 2569 ก่อน ถือต่อแต่ไม่เพิ่ม",
+    news:"", priceTarget:115, risk:"Turnaround ใช้เวลา ผู้บริโภคลดการใช้จ่ายกระทบยอดขาย" },
+  { ticker:"SYY", name:"Sysco Corp.", sector:"สินค้าจำเป็น", alloc:2.96, avgCost:75.48, price:74.71, returnPct:-1.02, returnAmt:-0.51, mktVal:49.49, action:"hold",
+    dividendYield:2.9, peRatio:17.1, week52Low:67, week52High:92, buyPct:65, earnDate:"ส.ค. 2569", swapTo:null,
+    reasoning:"ผู้จัดจำหน่ายอาหารให้ร้านอาหาร รายได้สม่ำเสมอ ถือเพื่อ stability ไม่ต้องทำอะไร",
+    news:"", priceTarget:82, risk:"Margin ถูกกดดันจากต้นทุนอาหารและแรงงานสูง" },
+  { ticker:"TGT", name:"Target Corp.", sector:"สินค้าจำเป็น", alloc:2.91, avgCost:133.23, price:129.75, returnPct:-2.61, returnAmt:-1.30, mktVal:48.62, action:"hold",
+    dividendYield:3.9, peRatio:14.2, week52Low:98, week52High:155, buyPct:55, earnDate:"ส.ค. 2569", swapTo:null,
+    reasoning:"Argus ให้ราคาเป้า $150 upside 16% ค้าปลีกยังมีแรงกดดันแต่เหตุผลที่ลงทุนยังดีอยู่ ถือต่อ",
+    news:"Argus ปรับ PT ขึ้นเป็น $150 rating Buy", priceTarget:150, risk:"ยอดขาย retail ซบเซา ผู้บริโภคระมัดระวังการใช้จ่าย" },
+  { ticker:"UNH", name:"UnitedHealth Group", sector:"สุขภาพ", alloc:13.94, avgCost:288.08, price:370.48, returnPct:28.60, returnAmt:51.90, mktVal:233.35, action:"hold",
+    dividendYield:1.4, peRatio:18.5, week52Low:283, week52High:468, buyPct:82, earnDate:"ก.ค. 2569", swapTo:null,
+    reasoning:"หุ้นใหญ่สุดในพอร์ต 14% กำไรต่อหุ้น Q1 $7.23 ดีกว่าคาด 10% Morgan Stanley PT $395 UBS PT $460 เหตุผลที่ลงทุนยังดี แต่ monitor เรื่อง concentration 14%",
+    news:"Q1 2569 — กำไรต่อหุ้น $7.23 vs คาด $6.56 beat 10% Morgan Stanley PT $395, UBS PT $460", priceTarget:460, risk:"กระจุกตัว 14% single stock + นโยบาย Medicare/Medicaid กดดันทั้งกลุ่ม" },
+  { ticker:"V", name:"Visa Inc.", sector:"การเงิน", alloc:4.17, avgCost:236.00, price:329.84, returnPct:39.76, returnAmt:19.85, mktVal:69.77, action:"hold",
+    dividendYield:0.8, peRatio:31.2, week52Low:277, week52High:348, buyPct:88, earnDate:"ก.ค. 2569", swapTo:null,
+    reasoning:"ความได้เปรียบทางธุรกิจที่แทบไม่มีคู่แข่ง ปริมาณ transaction เติบโตต่อเนื่อง 88% ของนักวิเคราะห์ให้ Buy ถือยาวได้ไม่ต้องทำอะไร",
+    news:"", priceTarget:365, risk:"กฎหมายกำกับ interchange fee อาจกดดันรายได้ในระยะยาว" }
+];
+
+const actionColors = { sell:'#F85149', add:'#3FB950', hold:'#D29922', watch:'#F0883E', switch:'#79C0FF' };
+const actionLabels = { sell:'🔴 ขายออก', add:'🟢 ซื้อเพิ่ม', hold:'🟡 ถือต่อ', watch:'⚠️ เฝ้าระวัง', switch:'↔️ สลับตัว' };
+const sectorColors = { 'สุขภาพ':'#F85149','สินค้าจำเป็น':'#3FB950','สินค้าฟุ่มเฟือย':'#58A6FF','การเงิน':'#D29922','อื่นๆ':'#BC8CFF' };
+
+let currentFilter = 'all';
+let currentSort = 'alloc';
+let searchTerm = '';
+
+// ─── CONCENTRATION BAR ───
+function buildConcBar() {
+  const track = document.getElementById('concTrack');
+  const labels = document.getElementById('concLabels');
+  const sorted = [...stocks].sort((a,b) => b.alloc - a.alloc);
+  sorted.forEach(s => {
+    const seg = document.createElement('div');
+    seg.className = 'conc-seg';
+    seg.style.width = s.alloc + '%';
+    seg.style.background = actionColors[s.action];
+    seg.title = `${s.ticker} — ${s.alloc}%`;
+    if(s.alloc > 3) seg.textContent = s.ticker;
+    seg.onclick = () => openModal(s);
+    track.appendChild(seg);
+  });
+  sorted.slice(0,8).forEach(s => {
+    labels.innerHTML += `<div class="conc-label"><div class="conc-dot" style="background:${actionColors[s.action]}"></div>${s.ticker} ${s.alloc}%</div>`;
+  });
+}
+
+// ─── GRID ───
+function getSortedFiltered() {
+  let arr = [...stocks];
+  if(currentFilter !== 'all') arr = arr.filter(s => s.action === currentFilter);
+  if(searchTerm) arr = arr.filter(s => s.ticker.toLowerCase().includes(searchTerm) || s.name.toLowerCase().includes(searchTerm));
+  arr.sort((a,b) => {
+    if(currentSort === 'returnPct') return b.returnPct - a.returnPct;
+    if(currentSort === 'ticker') return a.ticker.localeCompare(b.ticker);
+    if(currentSort === 'mktVal') return b.mktVal - a.mktVal;
+    if(currentSort === 'dividendYield') return b.dividendYield - a.dividendYield;
+    return b.alloc - a.alloc;
+  });
+  return arr;
+}
+
+function buildGrid() {
+  const grid = document.getElementById('stockGrid');
+  grid.innerHTML = '';
+  const arr = getSortedFiltered();
+  document.getElementById('stockCountLabel').textContent = `แสดง ${arr.length} ตัว`;
+  arr.forEach(s => {
+    const card = document.createElement('div');
+    card.className = `stock-card card-${s.action}`;
+    card.onclick = () => openModal(s);
+    const rc = s.returnPct >= 0 ? '#3FB950' : '#F85149';
+    const rs = s.returnPct >= 0 ? '+' : '';
+    const week52Pct = Math.min(((s.price - s.week52Low) / (s.week52High - s.week52Low)) * 100, 100).toFixed(1);
+    const divBadge = s.dividendYield ? `<span class="card-div-badge">💰 ${s.dividendYield}%</span>` : '';
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-ticker">${s.ticker}</div>
+        <div class="card-action-badge badge-${s.action}">${actionLabels[s.action]}</div>
+      </div>
+      <div class="card-name">${s.name}</div>
+      <div class="card-price-row">
+        <div class="card-price">$${s.price.toLocaleString()} <span style="color:#484F58;font-size:0.68rem">ต้นทุน $${s.avgCost}</span></div>
+      </div>
+      <div class="card-return" style="color:${rc}">${rs}${s.returnPct.toFixed(2)}% <span style="font-size:0.75rem;font-weight:400">(${rs}$${Math.abs(s.returnAmt).toFixed(2)})</span></div>
+      <div class="card-meta">
+        <span class="card-alloc">${s.alloc}% · $${s.mktVal}</span>
+        ${divBadge}
+      </div>
+      <div class="week-bar"><div class="week-fill" style="width:${week52Pct}%"></div></div>
+      <div class="week-labels"><span>52W $${s.week52Low}</span><span>$${s.week52High}</span></div>
+      <div class="card-hint">คลิกดูรายละเอียด →</div>`;
+    grid.appendChild(card);
+  });
+}
+
+function filterCards(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  else document.querySelector('.filter-btn').classList.add('active');
+  buildGrid();
+}
+
+function handleSort(v) { currentSort = v; buildGrid(); }
+function handleSearch(v) { searchTerm = v.trim().toLowerCase(); buildGrid(); }
+
+// ─── MODAL ───
+function openModal(s) {
+  document.getElementById('modalTicker').textContent = s.ticker + ' — ' + s.name;
+  const ap = document.getElementById('modalActionPill');
+  ap.textContent = actionLabels[s.action];
+  ap.style.cssText = `background:${actionColors[s.action]}22;color:${actionColors[s.action]};border:1px solid ${actionColors[s.action]}66`;
+  document.getElementById('modalMeta').textContent = `${s.sector} · ปันผล ${s.dividendYield || 'N/A'}% · P/E ${s.peRatio || 'N/A'} · Earnings: ${s.earnDate}`;
+
+  const rc = s.returnPct >= 0 ? '#3FB950' : '#F85149';
+  const rs = s.returnPct >= 0 ? '+' : '';
+  document.getElementById('modalStats').innerHTML = `
+    <div class="modal-stat"><div class="modal-stat-label">ราคาปัจจุบัน</div><div class="modal-stat-value" style="color:#F0F6FC">$${s.price.toLocaleString()}</div></div>
+    <div class="modal-stat"><div class="modal-stat-label">ต้นทุน</div><div class="modal-stat-value" style="color:#8B949E">$${s.avgCost}</div></div>
+    <div class="modal-stat"><div class="modal-stat-label">กำไร/ขาดทุน</div><div class="modal-stat-value" style="color:${rc}">${rs}${s.returnPct.toFixed(2)}%</div></div>
+    <div class="modal-stat"><div class="modal-stat-label">สัดส่วนพอร์ต</div><div class="modal-stat-value" style="color:#F0F6FC">${s.alloc}%</div></div>
+    <div class="modal-stat"><div class="modal-stat-label">มูลค่า</div><div class="modal-stat-value" style="color:#F0F6FC">$${s.mktVal}</div></div>`;
+
+  // 52-week range
+  const w52sec = document.getElementById('week52Section');
+  if(s.week52Low && s.week52High) {
+    const pct = Math.min(((s.price - s.week52Low) / (s.week52High - s.week52Low)) * 100, 100).toFixed(1);
+    document.getElementById('week52Bar').innerHTML = `
+      <div class="week52-track">
+        <div class="week52-fill" style="width:100%"></div>
+        <div class="week52-marker" style="left:${pct}%">
+          <div class="week52-curr">$${s.price}</div>
+        </div>
+      </div>
+      <div class="week52-nums"><span>$${s.week52Low} (ต่ำสุด)</span><span>${pct}% ของ range</span><span>$${s.week52High} (สูงสุด)</span></div>`;
+    w52sec.style.display = '';
+  } else w52sec.style.display = 'none';
+
+  // Analyst bar
+  const asec = document.getElementById('analystSection');
+  if(s.buyPct) {
+    const holdPct = Math.round((100 - s.buyPct) * 0.65);
+    const sellPct = 100 - s.buyPct - holdPct;
+    document.getElementById('analystBar').innerHTML = `
+      <div class="analyst-bar">
+        <div class="a-buy" style="width:${s.buyPct}%"></div>
+        <div class="a-hold" style="width:${holdPct}%"></div>
+        <div class="a-sell" style="width:${sellPct}%"></div>
+      </div>
+      <div class="analyst-legend">
+        <span><div style="width:8px;height:8px;background:#3FB950;border-radius:2px"></div>${s.buyPct}% ซื้อ</span>
+        <span><div style="width:8px;height:8px;background:#D29922;border-radius:2px"></div>${holdPct}% ถือ</span>
+        <span><div style="width:8px;height:8px;background:#F85149;border-radius:2px"></div>${sellPct}% ขาย</span>
+      </div>`;
+    asec.style.display = '';
+  } else asec.style.display = 'none';
+
+  document.getElementById('modalActionBlock').innerHTML = `
+    <div class="modal-action-block block-${s.action}">
+      <div class="modal-action-label">${actionLabels[s.action]}${s.swapTo ? ' → ' + s.swapTo : ''}</div>
+      <div class="modal-action-text">${s.reasoning}</div>
+    </div>`;
+
+  // Opportunity cost for sell/switch
+  const occ = document.getElementById('modalOppCost');
+  if(s.action === 'sell') {
+    occ.innerHTML = `<div class="opp-cost">💡 ต้นทุนเสียโอกาส: เงิน <strong>$${s.mktVal}</strong> นี้ถ้าย้ายไป CVS จะได้ div <strong>4.5%/ปี</strong> + upside <strong>21%</strong> แทนที่จะขาดทุนต่อ</div>`;
+    occ.style.display = '';
+  } else if(s.action === 'switch' && s.swapTo) {
+    occ.innerHTML = `<div class="opp-cost">↔️ Swap → <strong>${s.swapTo}</strong>: รับเงิน $${s.mktVal.toFixed(2)} จากการขาย ${s.ticker} แล้วซื้อ ${s.swapTo} ทันที ได้ปันผลสูงกว่าและ moat ชัดกว่า</div>`;
+    occ.style.display = '';
+  } else occ.style.display = 'none';
+
+  const newsSection = document.getElementById('modalNewsSection');
+  if(s.news) { newsSection.style.display = ''; document.getElementById('modalNews').innerHTML = `<span class="news-tag">ข่าว</span>${s.news}`; }
+  else newsSection.style.display = 'none';
+
+  const ptSection = document.getElementById('modalPTSection');
+  if(s.priceTarget) {
+    ptSection.style.display = '';
+    const pct = ((s.priceTarget - s.price) / s.price * 100).toFixed(1);
+    const fill = Math.min((s.price / s.priceTarget) * 100, 100);
+    const ud = s.priceTarget > s.price ? `<span style="color:#3FB950">+${pct}% upside</span>` : `<span style="color:#F85149">${pct}% downside</span>`;
+    document.getElementById('modalPT').innerHTML = `
+      <div class="pt-bar">
+        <span style="font-size:0.75rem;color:#8B949E">$${s.price}</span>
+        <div class="pt-track"><div class="pt-fill" style="width:${fill}%"></div></div>
+        <span style="font-size:0.75rem;color:#8B949E">$${s.priceTarget}</span>
+      </div>
+      <div style="font-size:0.78rem;margin-top:5px">${ud} จากราคาปัจจุบัน</div>`;
+  } else ptSection.style.display = 'none';
+
+  document.getElementById('modalRisk').innerHTML = `<span class="risk-tag">ความเสี่ยง</span> ${s.risk}`;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) { if(e.target === document.getElementById('modalOverlay')) closeModalBtn(); }
+function closeModalBtn() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+// ─── CHARTS ───
+const sectorData = {};
+stocks.forEach(s => { sectorData[s.sector] = (sectorData[s.sector] || 0) + s.alloc; });
+
+new Chart(document.getElementById('sectorChart'), {
+  type:'doughnut',
+  data:{ labels:Object.keys(sectorData), datasets:[{ data:Object.values(sectorData), backgroundColor:Object.keys(sectorData).map(k=>sectorColors[k]||'#8B949E'), borderWidth:2, borderColor:'#010409' }] },
+  options:{ cutout:'62%', plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:ctx=>` ${ctx.label}: ${ctx.parsed.toFixed(1)}%` } } } }
+});
+
+const legend = document.getElementById('sectorLegend');
+Object.entries(sectorData).forEach(([name, val]) => {
+  const el = document.createElement('div');
+  el.className = 'legend-item';
+  el.innerHTML = `<div class="legend-name"><div class="legend-dot" style="background:${sectorColors[name]||'#8B949E'}"></div>${name}</div><div class="legend-pct">${val.toFixed(1)}%</div>`;
+  el.onclick = () => { const btn = [...document.querySelectorAll('.filter-btn')].find(b => b.textContent.includes('ทั้งหมด')); filterCards('all', btn); };
+  legend.appendChild(el);
+});
+
+const sortedReturn = [...stocks].sort((a,b) => a.returnPct - b.returnPct);
+new Chart(document.getElementById('returnChart'), {
+  type:'bar',
+  data:{ labels:sortedReturn.map(s=>s.ticker), datasets:[{ data:sortedReturn.map(s=>s.returnPct), backgroundColor:sortedReturn.map(s=>s.returnPct>=0?'#3FB95099':'#F8514999'), borderColor:sortedReturn.map(s=>s.returnPct>=0?'#3FB950':'#F85149'), borderWidth:1 }] },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:ctx=>` ${ctx.parsed.x>=0?'+':''}${ctx.parsed.x.toFixed(2)}%` } } },
+    scales:{
+      x:{ grid:{ color:'#21262D' }, ticks:{ color:'#8B949E', callback:v=>v+'%' }, border:{ color:'#30363D' } },
+      y:{ grid:{ display:false }, ticks:{ color:'#C9D1D9', font:{ size:11 } }, border:{ color:'#30363D' } }
+    }
+  }
+});
+
+// Dividend chart
+const divData = stocks.map(s => ({ ticker:s.ticker, div:(s.mktVal * (s.dividendYield||0)/100), action:s.action }))
+  .sort((a,b) => b.div - a.div).slice(0,12);
+new Chart(document.getElementById('divChart'), {
+  type:'bar',
+  data:{ labels:divData.map(d=>d.ticker), datasets:[{ data:divData.map(d=>+d.div.toFixed(2)), backgroundColor:divData.map(d=>actionColors[d.action]+'99'), borderColor:divData.map(d=>actionColors[d.action]), borderWidth:1 }] },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:ctx=>` ~$${ctx.parsed.y.toFixed(2)}/ปี` } } },
+    scales:{
+      x:{ grid:{ display:false }, ticks:{ color:'#C9D1D9', font:{ size:10 } }, border:{ color:'#30363D' } },
+      y:{ grid:{ color:'#21262D' }, ticks:{ color:'#8B949E', callback:v=>'$'+v }, border:{ color:'#30363D' } }
+    }
+  }
+});
+
+buildConcBar();
+buildGrid();
+</script>
+</body>
+</html>
