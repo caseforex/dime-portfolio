@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Portfolio Review — พฤษภาคม 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0D1117;
+    --card: #161B22;
+    --border: #30363D;
+    --text: #E6EDF3;
+    --muted: #8B949E;
+    --btc-orange: #F7931A;
+    --sell: #F85149;
+    --add: #3FB950;
+    --hold: #D29922;
+    --watch: #F0883E;
+    --swap: #79C0FF;
+    --green: #3FB950;
+    --red: #F85149;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; font-size: 14px; min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: linear-gradient(135deg, #1a1200 0%, #0D1117 60%); border-bottom: 1px solid var(--border); padding: 20px 24px 16px; }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .header-title { display: flex; align-items: center; gap: 12px; }
+  .header-title h1 { font-size: 22px; font-weight: 700; color: var(--btc-orange); }
+  .header-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .header-values { text-align: right; }
+  .header-total { font-size: 28px; font-weight: 700; }
+  .header-return { font-size: 14px; margin-top: 2px; }
+  .header-return.neg { color: var(--red); }
+  .header-return.pos { color: var(--green); }
+  .market-strip { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .market-item { display: flex; align-items: center; gap: 8px; }
+  .market-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .market-value { font-size: 13px; font-weight: 600; }
+  .phase-badge { background: #2d1f00; border: 1px solid #7a4800; color: var(--btc-orange); padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .fg-bar { width: 80px; height: 6px; border-radius: 3px; background: linear-gradient(to right, #3FB950, #D29922, #F85149); margin-top: 4px; position: relative; }
+  .fg-marker { position: absolute; top: -2px; width: 10px; height: 10px; border-radius: 50%; background: white; border: 2px solid var(--bg); transform: translateX(-50%); }
+  .fg-wrap { display: flex; flex-direction: column; gap: 2px; }
+
+  /* STATS CARDS */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 24px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .stat-value { font-size: 22px; font-weight: 700; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .stat-sub.pos { color: var(--green); }
+  .stat-sub.neg { color: var(--red); }
+
+  /* ACTION SUMMARY */
+  .action-summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 24px 12px; }
+  .action-pill { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; }
+  .action-pill:hover { opacity: 0.85; transform: translateY(-1px); }
+  .pill-sell { background: rgba(248,81,73,0.15); border-color: var(--sell); color: var(--sell); }
+  .pill-add { background: rgba(63,185,80,0.15); border-color: var(--add); color: var(--add); }
+  .pill-hold { background: rgba(210,153,34,0.15); border-color: var(--hold); color: var(--hold); }
+  .pill-watch { background: rgba(240,136,62,0.15); border-color: var(--watch); color: var(--watch); }
+  .pill-swap { background: rgba(121,192,255,0.15); border-color: var(--swap); color: var(--swap); }
+  .pill-all { background: rgba(139,148,158,0.15); border-color: var(--border); color: var(--text); }
+  .pill-all.active, .action-pill.active { opacity: 1; filter: brightness(1.2); }
+
+  /* CHARTS */
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 24px 12px; }
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .chart-title { font-size: 13px; color: var(--muted); margin-bottom: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .chart-container { position: relative; height: 200px; }
+
+  /* WARNING BOX */
+  .warning-box { margin: 0 24px 12px; background: rgba(248,81,73,0.08); border: 1px solid rgba(248,81,73,0.3); border-radius: 10px; padding: 14px 16px; }
+  .warning-title { color: var(--sell); font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+  .warning-item { font-size: 13px; color: var(--text); line-height: 1.6; padding-left: 14px; position: relative; }
+  .warning-item::before { content: "⚠️"; position: absolute; left: -2px; font-size: 11px; }
+
+  /* COIN GRID */
+  .section-title { padding: 8px 24px 10px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  .coin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; padding: 0 24px 16px; }
+  .coin-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0; overflow: hidden; cursor: pointer; transition: all 0.15s; position: relative; }
+  .coin-card:hover { border-color: #555; transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+  .coin-card.hidden { display: none; }
+  .coin-card-bar { height: 100%; width: 4px; position: absolute; left: 0; top: 0; border-radius: 10px 0 0 10px; }
+  .coin-card-inner { padding: 14px 14px 14px 18px; }
+  .coin-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .coin-name-wrap { }
+  .coin-ticker { font-size: 16px; font-weight: 700; }
+  .coin-name { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .coin-narrative-badge { font-size: 10px; padding: 2px 7px; border-radius: 10px; background: rgba(255,255,255,0.08); color: var(--muted); margin-top: 4px; display: inline-block; }
+  .coin-action-badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 10px; }
+  .coin-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .coin-stat { }
+  .coin-stat-label { font-size: 10px; color: var(--muted); }
+  .coin-stat-value { font-size: 13px; font-weight: 600; margin-top: 1px; }
+  .coin-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .coin-alloc { font-size: 11px; color: var(--muted); }
+  .staking-badge { font-size: 10px; background: rgba(63,185,80,0.15); border: 1px solid rgba(63,185,80,0.3); color: var(--green); padding: 2px 7px; border-radius: 8px; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 560px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 24px; position: relative; }
+  .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+  .modal-close:hover { color: var(--text); }
+  .modal-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .modal-ticker { font-size: 24px; font-weight: 700; }
+  .modal-fullname { font-size: 13px; color: var(--muted); }
+  .modal-section { margin-bottom: 14px; }
+  .modal-section-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 6px; }
+  .modal-section p { font-size: 13px; line-height: 1.7; color: var(--text); }
+  .modal-stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .modal-stat { background: rgba(255,255,255,0.04); border-radius: 8px; padding: 10px 12px; }
+  .modal-stat label { font-size: 10px; color: var(--muted); display: block; margin-bottom: 3px; }
+  .modal-stat span { font-size: 15px; font-weight: 600; }
+  .price-track { display: flex; align-items: center; gap: 4px; margin-bottom: 14px; }
+  .pt-label { font-size: 11px; color: var(--muted); min-width: 55px; }
+  .pt-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; position: relative; overflow: hidden; }
+  .pt-fill { height: 100%; border-radius: 3px; }
+  .pt-val { font-size: 11px; min-width: 60px; text-align: right; font-weight: 600; }
+  .risk-box { background: rgba(248,81,73,0.07); border: 1px solid rgba(248,81,73,0.2); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.6; color: #ccc; }
+  .news-box { background: rgba(121,192,255,0.07); border: 1px solid rgba(121,192,255,0.2); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.6; color: #ccc; }
+
+  /* DCA */
+  .dca-section { margin: 0 24px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .dca-title { font-size: 13px; font-weight: 700; margin-bottom: 12px; color: var(--btc-orange); }
+  .dca-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dca-block { background: rgba(255,255,255,0.03); border-radius: 8px; padding: 12px 14px; }
+  .dca-block h4 { font-size: 12px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .dca-item { font-size: 13px; line-height: 1.7; }
+  .dca-avoid { background: rgba(248,81,73,0.07); border: 1px solid rgba(248,81,73,0.15); border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 13px; color: var(--red); }
+
+  /* WATCHLIST TABLE */
+  .watchlist-section { margin: 0 24px 16px; }
+  .watchlist-table { width: 100%; border-collapse: collapse; }
+  .watchlist-table th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .watchlist-table td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid rgba(48,54,61,0.5); vertical-align: top; }
+  .watchlist-table tr:last-child td { border-bottom: none; }
+  .watchlist-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .w-ticker { font-weight: 700; font-size: 14px; }
+  .w-narrative { font-size: 11px; padding: 2px 7px; border-radius: 8px; background: rgba(255,255,255,0.07); color: var(--muted); }
+  .w-why { font-size: 12px; color: #ccc; line-height: 1.5; }
+
+  /* RISKS */
+  .risks-section { margin: 0 24px 24px; }
+  .risks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .risk-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .risk-card h4 { font-size: 12px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .risk-card p { font-size: 12px; color: #bbb; line-height: 1.6; }
+
+  /* NARRATIVE HEATMAP */
+  .heatmap-section { margin: 0 24px 16px; }
+  .heatmap-table { width: 100%; border-collapse: collapse; }
+  .heatmap-table th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .heatmap-table td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid rgba(48,54,61,0.5); }
+  .heat-hot { color: #ff6b35; font-weight: 700; }
+  .heat-warm { color: var(--btc-orange); font-weight: 600; }
+  .heat-cool { color: var(--muted); }
+  .heat-cold { color: var(--sell); }
+  .section-divider { height: 1px; background: var(--border); margin: 8px 24px 16px; }
+
+  @media (max-width: 700px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .charts-row { grid-template-columns: 1fr; }
+    .risks-grid { grid-template-columns: 1fr; }
+    .dca-grid { grid-template-columns: 1fr; }
+    .modal-stats-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="header-title">
+      <div>
+        <h1>🪙 Crypto Portfolio</h1>
+        <div class="header-meta">รีวิวประจำเดือน · พฤษภาคม 2026 · Demo Portfolio</div>
+      </div>
+    </div>
+    <div class="header-values">
+      <div class="header-total">$736.44</div>
+      <div class="header-return neg">▼ -$197.51 (-21.1%) จากต้นทุน $933.95</div>
+    </div>
+  </div>
+  <div class="market-strip">
+    <div class="market-item">
+      <div>
+        <div class="market-label">BTC Dominance</div>
+        <div class="market-value">58.4% ↑</div>
+      </div>
+    </div>
+    <div class="market-item">
+      <div class="fg-wrap">
+        <div class="market-label">Fear & Greed</div>
+        <div class="market-value" style="color:#F0883E">31 — กลัว (Fear)</div>
+        <div class="fg-bar"><div class="fg-marker" style="left:31%"></div></div>
+      </div>
+    </div>
+    <div class="market-item">
+      <div>
+        <div class="market-label">USD/THB</div>
+        <div class="market-value">32.65 บาท</div>
+      </div>
+    </div>
+    <div class="market-item">
+      <div>
+        <div class="market-label">Total Mkt Cap</div>
+        <div class="market-value">$2.81T</div>
+      </div>
+    </div>
+    <div class="market-item">
+      <div>
+        <div class="market-label">FED Rate</div>
+        <div class="market-value">3.50–3.75% (คง)</div>
+      </div>
+    </div>
+    <div class="market-item">
+      <div>
+        <div class="market-label">Phase ตลาด</div>
+        <div class="phase-badge">⚠️ Post-Peak Correction</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-label">มูลค่าพอร์ตรวม</div>
+    <div class="stat-value">$736.44</div>
+    <div class="stat-sub">≈ 24,045 บาท</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">กำไร / ขาดทุน</div>
+    <div class="stat-value" style="color:var(--red)">-21.1%</div>
+    <div class="stat-sub neg">-$197.51 จากต้นทุน</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">BTC Dominance</div>
+    <div class="stat-value">58.4%</div>
+    <div class="stat-sub" style="color:var(--btc-orange)">เงินกระจุกที่ BTC · Altseason ยังไม่มา</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Halving Cycle</div>
+    <div class="stat-value">เดือนที่ 25</div>
+    <div class="stat-sub neg">Peak ผ่านแล้ว (ATH $126K ต.ค.65)</div>
+  </div>
+</div>
+
+<!-- WARNING BOX -->
+<div class="warning-box">
+  <div class="warning-title">⚠️ สิ่งที่ต้องรู้ก่อนอ่านรายงาน</div>
+  <div class="warning-item">ตลาดอยู่ใน Phase หลัง Peak — Bitcoin แตะ ATH $126,198 เมื่อตุลาคม 2025 ตอนนี้ลงมา -39.4% เหลือ $76,524 ถือเป็นสัญญาณ Early Bear หรือ Deep Correction</div>
+  <div class="warning-item">BTC Dominance 58.4% สูงมาก แปลว่าเงินยังไม่กระจายออก Altcoin ยังมีแรงกดอยู่ — ถ้า dominance ไม่ลดลงต่ำกว่า 55% อย่ารีบซื้อ altcoin ใหม่</div>
+  <div class="warning-item">AVAX ขาดทุน -70.4% ถือเป็นเคสที่น่ากังวลที่สุดในพอร์ต เหตุผลที่ลงทุนเดิมยังไม่ชัดเมื่อเทียบกับ ETH และ SOL ที่ทำสิ่งเดียวกันได้ดีกว่า</div>
+  <div class="warning-item">INJ พุ่ง +90% ใน 30 วัน ด้วย catalyst จริง (Circle USDC, CFTC futures, ETF filing) — แต่อย่าไล่ราคาหลังราลลี่ ให้รอ pullback ก่อน</div>
+  <div class="warning-item">USD/THB ที่ 32.65 บาท ถูกกว่าค่าเฉลี่ยปี 2025 — ถ้ามีเงินบาทอยากเพิ่มพอร์ตอาจไม่ใช่จังหวะเลวร้าย แต่ควรรอตลาดนิ่งก่อน</div>
+</div>
+
+<!-- ACTION PILLS -->
+<div class="section-title">สรุปคำแนะนำ</div>
+<div class="action-summary">
+  <div class="action-pill pill-all active" onclick="filterCoins('all', this)">ทั้งหมด (10)</div>
+  <div class="action-pill pill-sell" onclick="filterCoins('sell', this)">🔴 ขายออก / Swap (1)</div>
+  <div class="action-pill pill-add" onclick="filterCoins('add', this)">🟢 ซื้อเพิ่ม (2)</div>
+  <div class="action-pill pill-hold" onclick="filterCoins('hold', this)">🟡 ถือต่อ (5)</div>
+  <div class="action-pill pill-watch" onclick="filterCoins('watch', this)">⚠️ เฝ้าระวัง (1)</div>
+  <div class="action-pill pill-swap" onclick="filterCoins('swap', this)">↔️ Swap (1)</div>
+</div>
+
+<!-- CHARTS -->
+<div class="charts-row">
+  <div class="chart-card">
+    <div class="chart-title">สัดส่วนพอร์ตตาม Narrative</div>
+    <div class="chart-container"><canvas id="donutChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">กำไร / ขาดทุน รายเหรียญ (%)</div>
+    <div class="chart-container"><canvas id="barChart"></canvas></div>
+  </div>
+</div>
+
+<!-- COIN GRID -->
+<div class="section-title">วิเคราะห์รายเหรียญ</div>
+<div class="coin-grid" id="coinGrid"></div>
+
+<!-- DCA SECTION -->
+<div class="section-title">💰 คำแนะนำ DCA เดือนนี้</div>
+<div class="dca-section">
+  <div class="dca-title">📅 พฤษภาคม 2026 — ตลาดอยู่ในโซน Fear, รอ dip ก่อนซื้อ</div>
+  <div class="dca-grid">
+    <div class="dca-block">
+      <h4>ถ้ามีเงิน ~$50 เดือนนี้</h4>
+      <div class="dca-item">
+        → <strong style="color:var(--add)">LINK</strong> ที่ราคา $9.19<br>
+        เหตุผล: DTCC integration เพิ่งประกาศ, SVR upgrade เพิ่ม revenue กลับโปรโตคอล 80%+, ราคายังห่าง ATH มาก
+      </div>
+      <div class="dca-item" style="margin-top:8px">
+        → ถ้า INJ ดิ่งกลับมา <strong>$8–9</strong> น่าซื้อมากกว่า ตอนนี้รอก่อน
+      </div>
+    </div>
+    <div class="dca-block">
+      <h4>ถ้ามีเงินก้อนใหญ่ ($150–300)</h4>
+      <div class="dca-item">
+        → <strong style="color:var(--btc-orange)">BTC</strong> 50% — หัวใจพอร์ต สถาบันยังซื้อผ่าน ETF<br>
+        → <strong style="color:#627EEA">ETH</strong> 30% — Stake ทันทีรับ ~3.5%/ปี ฟรี<br>
+        → <strong style="color:var(--add)">LINK</strong> 20% — Catalyst จาก DTCC แน่น
+      </div>
+    </div>
+  </div>
+  <div class="dca-avoid">
+    🚫 อย่าซื้อเพิ่มตอนนี้: <strong>AVAX</strong> (down -70%, เหตุผลลงทุนเดิมยังไม่แข็งแกร่ง), <strong>SOL</strong> (รอดูว่า ETF inflows ฟื้นราคาได้จริงไหม), <strong>INJ</strong> (รอหลัง rally ฉบับนี้ pullback ก่อน)
+  </div>
+</div>
+
+<!-- NARRATIVE HEATMAP -->
+<div class="section-title">🌡️ Narrative Heatmap — ความร้อนแรงของแต่ละกระแส</div>
+<div class="heatmap-section">
+  <table class="heatmap-table">
+    <thead>
+      <tr>
+        <th>Narrative</th>
+        <th>เหรียญตัวอย่าง</th>
+        <th>ความร้อน</th>
+        <th>สรุป</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Real-World Assets (RWA)</strong></td>
+        <td>ONDO, MANTRA (OM)</td>
+        <td class="heat-hot">🔥🔥🔥 ร้อนมาก</td>
+        <td>Stablecoin cap $311B+, BlackRock BUIDL $500M — narrative แน่นที่สุดปีนี้</td>
+      </tr>
+      <tr>
+        <td><strong>AI x Crypto</strong></td>
+        <td>TAO, NEAR, FET, GRT</td>
+        <td class="heat-hot">🔥🔥🔥 ร้อนมาก</td>
+        <td>TAO +106% 30 วัน, subnet เพิ่ม 65→113 — infrastructure layer ยังเป็น bet ที่ดี</td>
+      </tr>
+      <tr>
+        <td><strong>Perp DEX / DeFi</strong></td>
+        <td>INJ, AAVE, UNI</td>
+        <td class="heat-warm">🔥🔥 อุ่น</td>
+        <td>INJ มี catalyst แน่น AAVE V4 กำลังมา UNI fee burn เริ่ม 13 chains แล้ว</td>
+      </tr>
+      <tr>
+        <td><strong>Oracle / Infrastructure</strong></td>
+        <td>LINK, GRT</td>
+        <td class="heat-warm">🔥🔥 อุ่น</td>
+        <td>DTCC ใช้ Chainlink จริง — adoption สถาบันชัดขึ้น B2B ไม่ใช่ retail hype</td>
+      </tr>
+      <tr>
+        <td><strong>Layer 1 Platform</strong></td>
+        <td>ETH, SOL, SUI</td>
+        <td class="heat-cool">🔥 เย็นลง</td>
+        <td>ETH ยังแข็งจาก RWA + staking, SOL ยังมี ecosystem แต่ราคาหนัก, SUI โตเร็วสุด</td>
+      </tr>
+      <tr>
+        <td><strong>Exchange Ecosystem</strong></td>
+        <td>BNB</td>
+        <td class="heat-cool">🔥 เย็นลง</td>
+        <td>ETF potential ดี แต่ติด regulatory risk Binance อยู่เสมอ</td>
+      </tr>
+      <tr>
+        <td><strong>Legacy L1 (ช้า)</strong></td>
+        <td>ADA, AVAX</td>
+        <td class="heat-cold">❄️ เย็น</td>
+        <td>ADA กิจกรรม on-chain เพิ่มแต่ growth ช้า AVAX ราคาดิ่งหนัก adoption ช้ากว่าคู่แข่ง</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- WATCHLIST -->
+<div class="section-title">👀 เหรียญน่าจับตา (ยังไม่มีในพอร์ต)</div>
+<div class="watchlist-section">
+  <table class="watchlist-table">
+    <thead>
+      <tr>
+        <th>Ticker</th>
+        <th>Narrative</th>
+        <th>ราคาปัจจุบัน</th>
+        <th>ช่วงน่าซื้อ</th>
+        <th>Staking APY</th>
+        <th>ทำไมน่าสนใจ</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><div class="w-ticker">TAO</div><div style="font-size:11px;color:var(--muted)">Bittensor</div></td>
+        <td><span class="w-narrative">AI Infra</span></td>
+        <td><strong>~$420</strong></td>
+        <td>$300–350</td>
+        <td>Subnet staking ~8%</td>
+        <td class="w-why">AI crypto market cap No.1, subnet เพิ่ม 65→113 ใน weeks เดียว, +106% ใน 30 วัน — ถ้า AI narrative ยัง hot นี่คือตัวที่ institution จะซื้อ</td>
+      </tr>
+      <tr>
+        <td><div class="w-ticker">SUI</div><div style="font-size:11px;color:var(--muted)">Sui Network</div></td>
+        <td><span class="w-narrative">Layer 1</span></td>
+        <td><strong>~$2.80</strong></td>
+        <td>$2.00–2.40</td>
+        <td>7–10% APY</td>
+        <td class="w-why">Layer 1 ที่โตเร็วที่สุดใน 2026, staking yield สูง, DeFi TVL เพิ่มต่อเนื่อง, architecture แตกต่างจาก EVM ทำให้ developer เลือก</td>
+      </tr>
+      <tr>
+        <td><div class="w-ticker">ONDO</div><div style="font-size:11px;color:var(--muted)">Ondo Finance</div></td>
+        <td><span class="w-narrative">RWA</span></td>
+        <td><strong>~$0.85</strong></td>
+        <td>$0.65–0.75</td>
+        <td>ไม่มี</td>
+        <td class="w-why">RWA tokenization leader, tokenized US treasuries จาก BlackRock + Franklin Templeton, institutional grade ใช้งานจริง ไม่ใช่ hype</td>
+      </tr>
+      <tr>
+        <td><div class="w-ticker">GRT</div><div style="font-size:11px;color:var(--muted)">The Graph</div></td>
+        <td><span class="w-narrative">AI / Data</span></td>
+        <td><strong>~$0.14</strong></td>
+        <td>$0.10–0.12</td>
+        <td>Delegator ~8%</td>
+        <td class="w-why">Data layer สำหรับ web3 + AI — ทุก dApp ที่ query on-chain data ใช้ GRT, ราคาถูก mkt cap ต่ำ risk/reward ดีถ้า AI narrative ต่อเนื่อง</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- RISKS -->
+<div class="section-title">🛡️ ความเสี่ยงที่มักมองข้าม</div>
+<div class="risks-section">
+  <div class="risks-grid">
+    <div class="risk-card">
+      <h4>🔄 Phase ตลาดและ Halving Cycle</h4>
+      <p>Bitcoin halving เม.ย. 2024 → ATH $126,198 ต.ค. 2025 (เดือนที่ 18 ตามตำรา) ตอนนี้เดือนที่ 25 และราคา -39.4% จาก ATH ประวัติศาสตร์บอกว่าอาจยังปรับฐานต่อ 6–12 เดือน ก่อนจะเริ่มรอบใหม่จาก halving ปี 2028 <strong style="color:var(--watch)">ควรลด position sizing ลง ไม่ใช่เพิ่มทั้งหมด</strong></p>
+    </div>
+    <div class="risk-card">
+      <h4>📊 BTC Dominance Signal</h4>
+      <p>58.4% สูงมาก — แปลว่าเงินกระจุกที่ BTC ไม่กระจายออก altcoin ถ้า dominance ยังไม่ลดต่ำกว่า 54–55% altcoin โดยรวมยังยาก ถ้าเห็น BTC.D เริ่มดิ่งลง นั่นคือสัญญาณ altseason กำลังมา ให้เพิ่ม altcoin ตอนนั้น</p>
+    </div>
+    <div class="risk-card">
+      <h4>⚡ Portfolio Beta vs BTC</h4>
+      <p>พอร์ตนี้ประกอบด้วย altcoin ~63% มี Beta ประมาณ 1.4–1.6 เทียบ BTC ถ้า BTC ลง 20% พอร์ตนี้คาดว่าลง <strong style="color:var(--red)">28–32%</strong> เหรียญที่ Beta สูงสุด: AVAX, SOL, INJ ต่ำสุด: BTC, BNB</p>
+    </div>
+    <div class="risk-card">
+      <h4>🔗 Correlation Risk</h4>
+      <p>ETH + SOL + AVAX + ADA ล้วนเป็น Layer 1 ถ้า narrative "L1 ดีขึ้น" หายไป ทุกตัวร่วงพร้อมกัน ความกระจายความเสี่ยงในพอร์ตนี้น้อยกว่าที่คิด เพราะแทบทุกเหรียญ correlate กับ BTC สูง >0.8</p>
+    </div>
+    <div class="risk-card">
+      <h4>🏦 Exchange / Custody Risk</h4>
+      <p>ถ้าเหรียญหลักมูลค่ารวม >$500 ยังฝากไว้บน CEX ควรย้ายมา hardware wallet หรือ self-custody ความเสี่ยง FTX-style ยังมีจริง BTC และ ETH ที่ถือระยะยาวควรอยู่ใน self-custody</p>
+    </div>
+    <div class="risk-card">
+      <h4>🔒 DeFi Protocol Risk</h4>
+      <p>UNI, AAVE, INJ มีความเสี่ยง smart contract AAVE V4 ที่กำลังพัฒนาอาจมี bug ในช่วงเปิดตัว INJ การเพิ่ม USDC native จาก Circle ดีแต่ก็ดึงความซับซ้อนของโปรโตคอลขึ้น ติดตาม audit report เสมอ</p>
+    </div>
+    <div class="risk-card">
+      <h4>💸 ภาษีคริปโตไทย</h4>
+      <p>กำไรจากคริปโต = เงินได้ ม.40(4) ต้องยื่นภาษีปลายปี ตามอัตราก้าวหน้า (ไม่ใช่ flat 15%) <strong style="color:var(--watch)">การ Swap เหรียญ A → B = taxable event ทันที</strong> ควร Export transaction history จาก exchange เก็บไว้ทุกเดือน</p>
+    </div>
+    <div class="risk-card">
+      <h4>💱 อัตราแลกเปลี่ยน</h4>
+      <p>USD/THB 32.65 บาท ค่อนข้างปกติ-ต่ำ FED คง rate 3.5–3.75% กดให้ dollar แข็ง แต่ความไม่แน่นอนด้านภูมิรัฐศาสตร์ยังมี ถ้าโอนเงินเพิ่มพอร์ต จังหวะนี้ไม่แย่ แต่แนะนำรอตลาดคริปโตนิ่งก่อน</p>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center;padding:20px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)">
+  ข้อมูล ณ 24 พฤษภาคม 2026 · ราคาและข้อมูลจาก Web Search · ตัดสินใจขั้นสุดท้ายเป็นของคุณเสมอ<br>
+  UNI ~$5.50 และ AAVE ~$105 เป็นค่าประมาณ (search ไม่ได้ราคาชัดเจน)
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModalBtn()">✕</button>
+    <div class="modal-header">
+      <div id="modal-action-dot" style="width:12px;height:12px;border-radius:50%;flex-shrink:0"></div>
+      <div>
+        <div class="modal-ticker" id="modal-ticker"></div>
+        <div class="modal-fullname" id="modal-fullname"></div>
+      </div>
+      <div id="modal-action-badge" class="coin-action-badge" style="margin-left:auto"></div>
+    </div>
+    <div class="modal-stats-grid" id="modal-stats"></div>
+    <div class="price-track" id="modal-price-track"></div>
+    <div class="modal-section">
+      <div class="modal-section-title">📋 เหตุผลการวิเคราะห์</div>
+      <p id="modal-reasoning"></p>
+    </div>
+    <div class="modal-section" id="modal-news-wrap">
+      <div class="modal-section-title">📰 ข่าวสำคัญ</div>
+      <div class="news-box" id="modal-news"></div>
+    </div>
+    <div class="modal-section" id="modal-risk-wrap">
+      <div class="modal-section-title">⚠️ ความเสี่ยงเฉพาะเหรียญ</div>
+      <div class="risk-box" id="modal-risk"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const actionColors = { sell:'#F85149', add:'#3FB950', hold:'#D29922', watch:'#F0883E', swap:'#79C0FF' };
+const actionLabels = { sell:'🔴 ขายออก', add:'🟢 ซื้อเพิ่ม', hold:'🟡 ถือต่อ', watch:'⚠️ เฝ้าระวัง', swap:'↔️ Swap' };
+
+const coins = [
+  {
+    ticker:'BTC', name:'Bitcoin', narrative:'Store of Value',
+    alloc:36.4, avgCost:94000, price:76524, returnPct:-18.6, returnAmt:-61.17, mktVal:267.83,
+    action:'hold', swapTo:null, stakingApy:null, exchange:'Binance/Self-custody',
+    reasoning:'Bitcoin ยังคือหัวใจของพอร์ต แม้ราคาจะลงมา -18.6% จาก avg cost ที่ $94,000 แต่เหตุผลระยะยาวยังแข็งแกร่ง — ETF inflows จากสถาบันยังต่อเนื่อง BTC Dominance 58.4% บอกว่าเงินยังเลือก BTC เป็นสินทรัพย์หลัก ราคา $76,524 ยังสูงกว่าก่อน halving ปี 2024 อย่างมีนัยสำคัญ สำหรับ long-term holder ไม่ต้องขาย แต่อย่าซื้อเพิ่มด้วยเงินก้อนใหญ่ตอนนี้',
+    news:'Bitcoin ATH $126,198 ต.ค. 2025 ตอนนี้ปรับฐาน Bitcoin ETF inflows ยังมาสม่ำเสมอจากสถาบัน',
+    risk:'ความเสี่ยงหลัก: Post-peak bear market อาจกินเวลา 12-18 เดือน ถ้า BTC ลงต่ำกว่า $60,000 ควรทบทวน position',
+    priceTarget:110000
+  },
+  {
+    ticker:'ETH', name:'Ethereum', narrative:'Layer 1 Platform',
+    alloc:22.4, avgCost:2400, price:2114, returnPct:-11.9, returnAmt:-22.31, mktVal:164.89,
+    action:'hold', swapTo:null, stakingApy:3.5, exchange:'Binance',
+    reasoning:'Ethereum ยังเป็น Layer 1 ที่แข็งแกร่งที่สุด RWA tokenization บน ETH ทะลุ $12 billion แล้วในต้นปี 2026 Pectra upgrade ผ่านสำเร็จ เพิ่ม throughput ของ L2 ecosystem ขาดทุน -11.9% ยังรับได้เมื่อเทียบกับ fundamental ที่แข็งแกร่ง สิ่งที่ต้องทำทันที: ถ้ายังไม่ได้ stake ETH ให้ย้ายไป stake รับ APY ~3.5%/ปี ฟรีๆ ระหว่างรอตลาดฟื้น',
+    news:'RWA tokenization บน ETH ทะลุ $12B ในต้นปี 2026 Pectra upgrade ผ่านเรียบร้อย เพิ่ม validator efficiency',
+    risk:'ความเสี่ยง: L2 บางตัว (Solana) ดึง developer ออกไป Ethereum ต้องรักษา moat ด้าน security และ RWA ไว้ให้ได้',
+    priceTarget:3500
+  },
+  {
+    ticker:'SOL', name:'Solana', narrative:'Layer 1 สมรรถภาพสูง',
+    alloc:7.9, avgCost:165, price:85.62, returnPct:-48.1, returnAmt:-53.98, mktVal:58.22,
+    action:'watch', swapTo:null, stakingApy:6.5, exchange:'Binance',
+    reasoning:'SOL ขาดทุนหนักที่สุดรองจาก AVAX ที่ -48.1% จาก avg cost $165 แม้ Solana ETF ผ่านการอนุมัติในต.ค. 2025 แต่ราคายังไม่ฟื้น ecosystem ยัง active มาก transaction fees ถูก developer ยังสร้าง DeFi และ NFT บน SOL ต่อเนื่อง ตอนนี้ถือต่อได้ แต่ถ้าราคาลงต่ำกว่า $70 หรือ ETF inflows หยุด ควรพิจารณาขาย',
+    news:'Solana Spot ETF ผ่านการอนุมัติ ต.ค. 2025 UNI v4 launch บน Solana ผ่าน Sunrise integration เพิ่ม DeFi liquidity',
+    risk:'ถ้า BTC dominance ยังสูงและ altcoin ไม่ฟื้น SOL อาจลงต่อ ระวังถ้าเห็นราคาทะลุต่ำกว่า $70',
+    priceTarget:140
+  },
+  {
+    ticker:'BNB', name:'BNB Chain', narrative:'Exchange Ecosystem',
+    alloc:10.7, avgCost:600, price:655.77, returnPct:9.3, returnAmt:6.69, mktVal:78.69,
+    action:'hold', swapTo:null, stakingApy:null, exchange:'Binance',
+    reasoning:'BNB เป็นเหรียญเดียวในพอร์ตที่กำไรนอกจาก ADA ราคา $655.77 สูงกว่า avg cost $600 (+9.3%) ข่าว BNB ETF ที่ Grayscale และ VanEck ยื่นกับ SEC เป็น catalyst สำคัญ BSC ยังมี ecosystem ขนาดใหญ่ ถือต่อได้ แต่ถ้าต้องการ take profit บางส่วน ตอนนี้เป็นจังหวะที่ดี',
+    news:'Grayscale และ VanEck ยื่นขอ Spot BNB ETF กับ SEC พ.ค. 2026 BSC ทดสอบ post-quantum cryptography สำเร็จ',
+    risk:'ความเสี่ยงหลักคือ regulatory risk จาก Binance exchange ที่ยังอยู่ภายใต้การตรวจสอบ ถ้า Binance เจอปัญหาใหญ่ BNB จะได้รับผลกระทบทันที',
+    priceTarget:800
+  },
+  {
+    ticker:'LINK', name:'Chainlink', narrative:'Oracle / Infrastructure',
+    alloc:6.1, avgCost:13.5, price:9.19, returnPct:-31.9, returnAmt:-20.91, mktVal:44.57,
+    action:'add', swapTo:null, stakingApy:4.0, exchange:'Binance',
+    reasoning:'LINK เป็นเหรียญที่น่าซื้อเพิ่มมากที่สุดในพอร์ตตอนนี้ แม้ขาดทุน -31.9% แต่ catalyst ที่เพิ่งเกิดขึ้นแน่นมาก DTCC (สถาบัน clearing ใหญ่ที่สุดในโลก) integrate Chainlink Runtime Environment บน blockchain platform วันที่ 12 พ.ค. 2026 SVR upgrade เพิ่ม revenue กลับโปรโตคอล 80%+ เหตุผลที่ลงทุนตั้งแต่แรกยังเป็นจริงและแข็งแกร่งขึ้น',
+    news:'DTCC integrate Chainlink สำหรับ real-time collateral management 12 พ.ค. 2026 — นี่คือ institutional adoption ระดับ tier 1 SVR upgrade ดึง OEV กลับ protocol 80%+ KelpDAO exploit ทำให้โปรโตคอลอื่นหันมาใช้ Chainlink แทน',
+    risk:'ถ้า on-chain activity ลดลงในช่วง bear market revenue ของ Chainlink ก็จะลดตาม ราคาอาจยังอ่อนแรงในระยะสั้น',
+    priceTarget:18
+  },
+  {
+    ticker:'AVAX', name:'Avalanche', narrative:'Layer 1 + Subnet',
+    alloc:1.8, avgCost:31.0, price:9.19, returnPct:-70.4, returnAmt:-32.28, mktVal:13.60,
+    action:'swap', swapTo:'LINK', stakingApy:8.0, exchange:'Binance',
+    reasoning:'AVAX เป็นเหรียญที่น่ากังวลที่สุดในพอร์ต ขาดทุน -70.4% ราคาลงจาก avg cost $31 เหลือ $9.19 แม้มีข่าวดีว่า NYSE+Securitize ทำ RWA บน C-Chain แต่ Ethereum และ Solana ทำสิ่งเดียวกันได้ดีกว่าและมี adoption มากกว่า AVAX subnet ยังไม่ได้ทำให้ราคาฟื้นตัว แนะนำ Swap ออกไปซื้อ LINK แทน ซึ่งมี adoption สถาบันที่ชัดเจนกว่า',
+    news:'NYSE + Securitize ประกาศ MOU tokenize equities บน Avalanche C-Chain ข่าวดีแต่ราคาไม่ตอบสนอง',
+    risk:'ความเสี่ยงสูงมาก — ถ้าถือต่อและตลาดยัง bear อีก 12 เดือน อาจเห็น AVAX ต่ำกว่า $5 ได้ Swap ออกไปน่าจะ risk-adjusted ดีกว่า',
+    priceTarget:20
+  },
+  {
+    ticker:'ADA', name:'Cardano', narrative:'Layer 1 วิชาการ',
+    alloc:5.8, avgCost:0.72, price:0.786, returnPct:9.2, returnAmt:3.56, mktVal:42.44,
+    action:'hold', swapTo:null, stakingApy:4.0, exchange:'Binance',
+    reasoning:'ADA เป็นอีกเหรียญที่กำไรเล็กน้อย +9.2% ราคา $0.786 เกิน avg cost $0.72 on-chain activity เพิ่มขึ้น transaction counts และ active users อยู่ในระดับสูงสุดในหลายเดือน แต่ growth ยังช้ากว่า Solana และ Ethereum อย่างมาก death cross บนชาร์ต 4H อาจกดราคาระยะสั้น ถือต่อได้ แต่ไม่แนะนำให้ DCA เพิ่ม',
+    news:'ADA on-chain activity surge เม.ย.-พ.ค. 2026 transaction counts และ active users multi-month high มีสัญญาณ accumulation จาก smart money',
+    risk:'Cardano growth ช้ากว่าคู่แข่งมาก developer count ยังน้อยเมื่อเทียบ Ethereum และ Solana ถ้า on-chain activity ไม่ยั่งยืนราคาจะกลับมากดทับ',
+    priceTarget:1.0
+  },
+  {
+    ticker:'UNI', name:'Uniswap', narrative:'DeFi DEX',
+    alloc:3.1, avgCost:7.8, price:5.50, returnPct:-29.5, returnAmt:-9.66, mktVal:23.10,
+    action:'hold', swapTo:null, stakingApy:null, exchange:'Binance',
+    reasoning:'UNI เพิ่งได้ catalyst ใหญ่ — Protocol fee burning เปิดบน 13 chains รวม Solana แล้ว (22 พ.ค. 2026) กลไกนี้เอา 1/5 ของ pool fee มาเผา UNI ถาวร ลด supply pressure ระยะยาว Uniswap ยังเป็น DEX อันดับ 1 ด้าน volume และ TVL ถือต่อได้ รอดูว่า fee burning จะ support ราคาได้ไหมในอีก 1-2 เดือน',
+    news:'Protocol fee burning ผ่าน governance เปิดบน BNB Chain, Polygon, Celo, และ Solana วันที่ 22 พ.ค. 2026 รวม 13 chains แล้ว',
+    risk:'DeFi โดยรวมยังอ่อนแอในช่วง bear cycle ถ้า TVL ลดลงต่อเนื่อง fee revenue ก็จะลดและ burn น้อยลง',
+    priceTarget:9
+  },
+  {
+    ticker:'AAVE', name:'Aave', narrative:'DeFi Lending',
+    alloc:4.1, avgCost:95.0, price:105.0, returnPct:10.5, returnAmt:2.90, mktVal:30.45,
+    action:'hold', swapTo:null, stakingApy:5.0, exchange:'Binance',
+    reasoning:'AAVE กำไร +10.5% จาก avg cost $95 ซึ่งดีในสภาวะตลาดแบบนี้ AAVE เป็น DeFi lending protocol อันดับ 1 ด้าน TVL มาหลายปี AAVE V4 ที่กำลังพัฒนาจะเพิ่ม modularity, gas optimization, และ cross-chain functionality ถ้า stake AAVE ใน Safety Module ได้รับ APY ~5%/ปี ซึ่งเป็น passive income ที่ดีมากในช่วงรอตลาด ถือต่อ',
+    news:'AAVE V4 อยู่ระหว่างพัฒนา จะเพิ่ม modularity และ cross-chain functionality AAVE ยังรักษาตำแหน่ง TVL No.1 DeFi lending ได้',
+    risk:'AAVE V4 ในช่วง launch อาจมี bug ควรติดตาม audit report ก่อนที่ TVL จะเพิ่มขึ้นอย่างรวดเร็ว',
+    priceTarget:150
+  },
+  {
+    ticker:'INJ', name:'Injective', narrative:'DeFi Financial Chain',
+    alloc:1.7, avgCost:20.0, price:11.0, returnPct:-45.0, returnAmt:-10.35, mktVal:12.65,
+    action:'add', swapTo:null, stakingApy:15.0, exchange:'Binance',
+    reasoning:'INJ มี catalyst แน่นที่สุดในเดือนนี้ — +90% ใน 30 วันจาก $3 มาถึง $11 Circle launch USDC native บน Injective (7 พ.ค.) เปลี่ยน INJ จาก L1 ธรรมดาเป็น L1 ที่มี first-party stablecoin CFTC-regulated INJ futures บน Bitnomial เริ่ม 15 เม.ย. 21Shares ยื่น Injective ETF แล้ว และ record token burn 55,000 INJ แนะนำ ซื้อเพิ่ม แต่รอ pullback ก่อน หลังราลลี่ 90% ควรรอที่ $8–9',
+    news:'Circle USDC native launch บน Injective 7 พ.ค. 2026 — สำคัญมาก ทำให้ institutional desk เข้าถึงได้ CFTC-regulated futures บน Bitnomial Kraken ซื้อ Bitnomial $550M 21Shares ยื่น INJ ETF Injective Summit 2026 กำหนด 16 ก.ค. 2026 ที่ Washington D.C.',
+    risk:'หลัง +90% ใน 30 วัน correction เป็นเรื่องปกติมาก อย่าซื้อตอนราคา $11 รอ pullback ที่ $8–9 ก่อน',
+    priceTarget:25
+  }
+];
+
+// Render coin grid
+function renderCoinGrid(filter) {
+  const grid = document.getElementById('coinGrid');
+  grid.innerHTML = '';
+  coins.forEach((c, i) => {
+    const color = actionColors[c.action];
+    const label = actionLabels[c.action];
+    const show = filter === 'all' || c.action === filter;
+    const returnClass = c.returnPct >= 0 ? 'var(--green)' : 'var(--red)';
+    const returnSign = c.returnPct >= 0 ? '+' : '';
+    const swapNote = c.swapTo ? ` → ${c.swapTo}` : '';
+    const div = document.createElement('div');
+    div.className = 'coin-card' + (show ? '' : ' hidden');
+    div.dataset.action = c.action;
+    div.dataset.idx = i;
+    div.onclick = () => openModal(i);
+    div.innerHTML = `
+      <div class="coin-card-bar" style="background:${color}"></div>
+      <div class="coin-card-inner">
+        <div class="coin-header">
+          <div class="coin-name-wrap">
+            <div class="coin-ticker">${c.ticker}</div>
+            <div class="coin-name">${c.name}</div>
+            <div class="coin-narrative-badge">${c.narrative}</div>
+          </div>
+          <div class="coin-action-badge" style="background:${color}22;color:${color};border:1px solid ${color}66">${label}${swapNote}</div>
+        </div>
+        <div class="coin-stats">
+          <div class="coin-stat">
+            <div class="coin-stat-label">ราคาปัจจุบัน</div>
+            <div class="coin-stat-value">$${c.price.toLocaleString()}</div>
+          </div>
+          <div class="coin-stat">
+            <div class="coin-stat-label">ต้นทุนเฉลี่ย</div>
+            <div class="coin-stat-value">$${c.avgCost.toLocaleString()}</div>
+          </div>
+          <div class="coin-stat">
+            <div class="coin-stat-label">กำไร / ขาดทุน</div>
+            <div class="coin-stat-value" style="color:${returnClass}">${returnSign}${c.returnPct.toFixed(1)}%</div>
+          </div>
+          <div class="coin-stat">
+            <div class="coin-stat-label">มูลค่า</div>
+            <div class="coin-stat-value">$${c.mktVal.toFixed(2)}</div>
+          </div>
+        </div>
+        <div class="coin-bottom">
+          <div class="coin-alloc">สัดส่วน ${c.alloc.toFixed(1)}%</div>
+          ${c.stakingApy ? `<div class="staking-badge">🔒 ${c.stakingApy}% APY</div>` : ''}
+        </div>
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+
+function filterCoins(filter, el) {
+  document.querySelectorAll('.action-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.coin-card').forEach(c => {
+    c.classList.toggle('hidden', filter !== 'all' && c.dataset.action !== filter);
+  });
+}
+
+function openModal(idx) {
+  const c = coins[idx];
+  const color = actionColors[c.action];
+  const label = actionLabels[c.action];
+  const returnSign = c.returnPct >= 0 ? '+' : '';
+  const returnColor = c.returnPct >= 0 ? 'var(--green)' : 'var(--red)';
+  const swapNote = c.swapTo ? ` → ${c.swapTo}` : '';
+
+  document.getElementById('modal-ticker').textContent = c.ticker;
+  document.getElementById('modal-fullname').textContent = c.name + ' · ' + c.narrative;
+  document.getElementById('modal-action-dot').style.background = color;
+  const badge = document.getElementById('modal-action-badge');
+  badge.textContent = label + swapNote;
+  badge.style.background = color + '22';
+  badge.style.color = color;
+  badge.style.border = `1px solid ${color}66`;
+
+  document.getElementById('modal-stats').innerHTML = `
+    <div class="modal-stat"><label>ราคาปัจจุบัน</label><span>$${c.price.toLocaleString()}</span></div>
+    <div class="modal-stat"><label>ต้นทุนเฉลี่ย</label><span>$${c.avgCost.toLocaleString()}</span></div>
+    <div class="modal-stat"><label>กำไร/ขาดทุน</label><span style="color:${returnColor}">${returnSign}${c.returnPct.toFixed(1)}%</span></div>
+    <div class="modal-stat"><label>มูลค่าตลาด</label><span>$${c.mktVal.toFixed(2)}</span></div>
+    <div class="modal-stat"><label>สัดส่วนพอร์ต</label><span>${c.alloc.toFixed(1)}%</span></div>
+    <div class="modal-stat"><label>Staking APY</label><span style="color:var(--green)">${c.stakingApy ? c.stakingApy + '%' : '—'}</span></div>
+  `;
+
+  // Price track
+  const min = Math.min(c.price, c.avgCost) * 0.8;
+  const max = Math.max(c.priceTarget, c.price, c.avgCost) * 1.1;
+  const range = max - min;
+  const costPct = ((c.avgCost - min) / range * 100).toFixed(1);
+  const nowPct = ((c.price - min) / range * 100).toFixed(1);
+  const tgtPct = ((c.priceTarget - min) / range * 100).toFixed(1);
+  const barColor = c.price >= c.avgCost ? 'var(--green)' : 'var(--red)';
+  document.getElementById('modal-price-track').innerHTML = `
+    <div class="pt-label" style="color:var(--muted)">ต้นทุน</div>
+    <div class="pt-bar" style="flex:1">
+      <div class="pt-fill" style="width:${nowPct}%;background:${barColor}"></div>
+    </div>
+    <div class="pt-val">ตอนนี้ $${c.price.toLocaleString()}</div>
+    <div style="font-size:11px;color:var(--muted);margin-left:8px">เป้า $${c.priceTarget.toLocaleString()}</div>
+  `;
+
+  document.getElementById('modal-reasoning').textContent = c.reasoning;
+  document.getElementById('modal-news').textContent = c.news || '—';
+  document.getElementById('modal-risk').textContent = c.risk || '—';
+
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target.id === 'modalOverlay') closeModalBtn();
+}
+function closeModalBtn() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+// CHARTS
+const narrativeGroups = {};
+coins.forEach(c => {
+  if (!narrativeGroups[c.narrative]) narrativeGroups[c.narrative] = 0;
+  narrativeGroups[c.narrative] += c.mktVal;
+});
+
+const narrativeColors = {
+  'Store of Value': '#F7931A',
+  'Layer 1 Platform': '#627EEA',
+  'Layer 1 สมรรถภาพสูง': '#9945FF',
+  'Exchange Ecosystem': '#F3BA2F',
+  'Oracle / Infrastructure': '#375BD2',
+  'DeFi DEX': '#00D395',
+  'DeFi Lending': '#B6509E',
+  'DeFi Financial Chain': '#00C2FF',
+  'Layer 1 วิชาการ': '#45B26B',
+  'Layer 1 + Subnet': '#E84142'
+};
+
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(narrativeGroups),
+    datasets: [{
+      data: Object.values(narrativeGroups).map(v => v.toFixed(2)),
+      backgroundColor: Object.keys(narrativeGroups).map(k => narrativeColors[k] || '#8B949E'),
+      borderColor: '#0D1117',
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'right', labels: { color: '#8B949E', font: { size: 11 }, boxWidth: 12, padding: 8 } },
+      tooltip: { callbacks: { label: ctx => ` $${ctx.parsed.toFixed(2)} (${(ctx.parsed/736.44*100).toFixed(1)}%)` } }
+    },
+    cutout: '60%'
+  }
+});
+
+const sortedCoins = [...coins].sort((a,b) => a.returnPct - b.returnPct);
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: sortedCoins.map(c => c.ticker),
+    datasets: [{
+      data: sortedCoins.map(c => c.returnPct),
+      backgroundColor: sortedCoins.map(c => c.returnPct >= 0 ? 'rgba(63,185,80,0.7)' : 'rgba(248,81,73,0.7)'),
+      borderColor: sortedCoins.map(c => c.returnPct >= 0 ? '#3FB950' : '#F85149'),
+      borderWidth: 1, borderRadius: 4
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.x.toFixed(1)}%` } } },
+    scales: {
+      x: { grid: { color: '#30363D' }, ticks: { color: '#8B949E', callback: v => v + '%' } },
+      y: { grid: { display: false }, ticks: { color: '#E6EDF3', font: { weight: 'bold' } } }
+    }
+  }
+});
+
+renderCoinGrid('all');
+</script>
+</body>
+</html>
